@@ -159,6 +159,14 @@ class _PreparedGeometry:
         mode = optics["mode"]
         candidate = Registration.from_input(request.get("mount", {}))
         reference = Registration.from_input(request["reference"].get("mount", {}))
+        ref_configuration = request["reference"]["configuration"]
+        candidate_configuration = request["candidate_configuration"]
+        self._registration_conflicts_with_identity = (
+            candidate.error is not None and reference.error is not None
+            and candidate.error != reference.error
+            and all(ref_configuration[key] == candidate_configuration[key]
+                    for key in ("optical_train_id", "focus_setting_id", "spacing_setting_id"))
+        )
         model = optics if mode == "conventional_physical" else optics.get("physical_blur_model")
         physical_path = "/optics" if mode == "conventional_physical" else "/optics/physical_blur_model"
         change = axial_change(request, model, physical_path, candidate, reference)
@@ -188,7 +196,7 @@ class _PreparedGeometry:
                 if optics.get("reference_scale_check"):
                     self._check_reference_scale(optics["reference_scale_check"], current)
         elif mode == "calibrated":
-            self.model_failure = applicability(optics, current)
+            self.model_failure = self._setting_data_reason(optics, current)
             if self.model_failure is None and isinstance(self.center_z, Unavailable):
                 self.model_failure = self.center_z
             if self.model_failure is not None:
@@ -210,7 +218,7 @@ class _PreparedGeometry:
                 )
                 self._calibrated_physical_lens(physical, model)
         elif mode == "telecentric":
-            self.model_failure = applicability(optics, current)
+            self.model_failure = self._setting_data_reason(optics, current)
             ranges = optics["working_range_sensor_z_mm"]
             self.window = (ranges["minimum"], ranges["maximum"])
             if self.window[0] > self.window[1]:
@@ -223,7 +231,7 @@ class _PreparedGeometry:
             )
         elif mode == "reference_plane":
             framing = optics["framing"]
-            self.model_failure = applicability(framing, current)
+            self.model_failure = self._setting_data_reason(framing, current)
             if self.model_failure is None:
                 self.model_failure = self._reference_plane_reason(framing, target)
             definition = framing["scale"]
@@ -284,6 +292,15 @@ class _PreparedGeometry:
         )
         return Known(value, validation, tuple(path for path, _ in dependencies),
                      tuple(path for path, kind in dependencies if kind == "assumed"))
+
+    def _setting_data_reason(self, data, current):
+        reason = applicability(data, current)
+        if reason is None and self._registration_conflicts_with_identity:
+            return Unavailable(
+                "configuration_mismatch",
+                "The supplied mount registration changed despite the same declared spacing identity.",
+            )
+        return reason
 
     def _exact_projection(self, mode, target, affine_scale_parts, optics):
         if tuple(target["rotation_xyz_rad"]) != (0, 0, 0):
@@ -371,7 +388,7 @@ class _PreparedGeometry:
                 * abs(1 - image_depth / conjugate) / Fraction(self.sensor.pixel_pitch_mm))
 
     def _check_reference_scale(self, framing, current):
-        if applicability(framing, current) is not None:
+        if self._setting_data_reason(framing, current) is not None:
             return
         plane_z = _plane_z(framing["at_distance"], np.asarray((0.0, 0.0)), self.lens)
         if isinstance(plane_z, Unavailable) or plane_z <= self.lens.center[2]:
@@ -540,7 +557,7 @@ class _PreparedGeometry:
     def _prepare_circle(self, definition, configuration):
         if not all(key in definition for key in ("center_camera_mm", "normal_camera", "sensor_mapping")):
             return NO_CIRCLE
-        stale = applicability(definition, configuration)
+        stale = self._setting_data_reason(definition, configuration)
         if stale is not None:
             return stale
         center = np.array(definition["center_camera_mm"])

@@ -294,3 +294,14 @@ class OpticalGeometryTest(unittest.TestCase):
         self.assertEqual(evaluation.invalid_mapping_witnesses[0].target_mm, (0, 0))
         self.assertEqual(evaluation.samples_used, 1)
         self.assertEqual(evaluation.bound_operations_used, 1)
+
+    def test_registration_can_disprove_calibration_labels(self):
+        request = calibrated({"k1": 0, "k2": 0, "k3": 0, "p1": 0, "p2": 0})
+        reference_mount = {"camera_mount": "CS", "lens_mount": "C", "installed_spacing_mm": 5}
+        request["reference"]["mount"] = reference_mount
+        request["mount"] = {**reference_mount, "installed_spacing_mm": 0}
+        geometry = prepare_geometry(request)
+        self.assertEqual(geometry.summary.mount.registration_error_mm.value, -5)
+        self.assertEqual(geometry.summary.mount.reference_registration_error_mm.value, 0)
+        self.assertEqual(geometry.evaluate_point((0, 0), 0).projection.code, "configuration_mismatch")
+        self.assertEqual(geometry.summary.distortion_applied.code, "configuration_mismatch")
