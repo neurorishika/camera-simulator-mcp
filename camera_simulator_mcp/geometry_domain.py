@@ -49,14 +49,37 @@ def _sqrt_enclosure(square):
     return Interval(lower, upper)
 
 
+def _sample_positions(start, end):
+    yield start
+    yield end
+    exact_start, exact_end = tuple(map(rational, start)), tuple(map(rational, end))
+    delta = tuple(b-a for a, b in zip(exact_start, exact_end, strict=True))
+    axis = 0 if delta[0] else 1
+    for numerator, denominator in ((1, 2), (1, 4), (3, 4), (1, 8), (3, 8), (5, 8), (7, 8)):
+        fraction = Fraction(numerator, denominator)
+        point = tuple(float(a + fraction*d) for a, d in zip(exact_start, delta, strict=True))
+        exact_point = tuple(map(rational, point))
+        # Rounding two coordinates independently can move a point off an
+        # oblique segment. The coordinates carried by a witness must
+        # themselves be admissible, regardless of the intended sample.
+        parameter = (exact_point[axis] - exact_start[axis]) / delta[axis]
+        if 0 <= parameter <= 1 and all(
+            value == origin + parameter*step
+            for value, origin, step in zip(exact_point, exact_start, delta, strict=True)
+        ):
+            yield point
+
+
 def _samples(geometry, query):
     start, end = query.segment.start_target_mm, query.segment.end_target_mm
     first, last = query.exposure_s.minimum, query.exposure_s.maximum
-    fractions = (0, 1, .5, .25, .75, .125, .375, .625, .875)
+    midpoint = float((rational(first) + rational(last)) / 2)
+    times = tuple(dict.fromkeys(time for time in (first, last, midpoint) if first <= time <= last))
     samples = {}
-    for fraction in fractions:
-        point = tuple(left + fraction * (right - left) for left, right in zip(start, end, strict=True))
-        for time in dict.fromkeys((first, last, first + (last - first) / 2)):
+    for point in _sample_positions(start, end):
+        for time in times:
+            if (point, time) in samples:
+                continue
             if len(samples) >= query.sample_budget:
                 return samples
             samples[point, time] = geometry.evaluate_point(point, time)

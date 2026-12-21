@@ -28,6 +28,7 @@ NO_RANGE = Unavailable("not_applicable", "This mode has no declared telecentric 
 NO_FOCUS = Unavailable("not_applicable", "This mode does not model geometric defocus.")
 NO_APERTURE = Unavailable("missing_input", "Geometric blur requires an applicable f-number.")
 NO_MAP = Unavailable("invalid_mapping", "The ray does not have a valid finite chart intersection.")
+NO_JACOBIAN = Unavailable("invalid_mapping", "The projected coordinates are finite but their derivative is not representable.")
 NO_INVERSE = Unavailable("bound_unavailable", "A unique chart inverse could not be verified.")
 NO_BOUND = Unavailable("bound_unavailable", "A conservative enclosure is unavailable for this geometry.")
 DISABLED = Unavailable("capability_disabled", "Centered prescription requires a documented, qualified optical stack.")
@@ -500,7 +501,7 @@ class _PreparedGeometry:
         full_px, jac = projected
         active_px = full_px - self.sensor.active_crop.origin_full_px
         mapping_inputs = ("/optics", "/camera", "/target", "/exposure", "/mount", "/reference/mount")
-        jacobian = self.observe(vectors_tuple(jac), *mapping_inputs) if finite(jac) else NO_MAP
+        jacobian = self.observe(vectors_tuple(jac), *mapping_inputs) if finite(jac) else NO_JACOBIAN
         diameter = self.no_defocus
         if self.lens is not None:
             if self.lens.f_number is None:
@@ -666,6 +667,7 @@ class _PreparedGeometry:
         )
 
     def _fov(self):
+        """Return the camera-X/Y extent of the active image on the target plane."""
         if self.model_failure is not None:
             return self.model_failure
         if not self.parallel_chart or self.projection.distortion is not None:
@@ -673,7 +675,10 @@ class _PreparedGeometry:
         intersections = [self._intersect_target(point, 0) for point in self._active_corners_full()]
         if any(point is None for point in intersections):
             return NO_MAP
-        extent = np.max(intersections, axis=0) - np.min(intersections, axis=0)
+        # A target rolled in its own plane must not change the camera's
+        # horizontal and vertical FOV. Derive the extents in camera axes.
+        camera_xy = np.array(intersections) @ self.basis[:2].T
+        extent = np.max(camera_xy, axis=0) - np.min(camera_xy, axis=0)
         if not finite(extent):
             return NO_MAP
         return self.observe(pair(extent), "/optics", "/camera", "/target", "/mount", "/reference/mount")

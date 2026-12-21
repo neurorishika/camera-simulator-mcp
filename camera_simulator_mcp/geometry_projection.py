@@ -157,24 +157,33 @@ class ProjectionModel:
     distortion: tuple | None = None
 
     def normalized(self, point):
-        local = self.camera_to_projection @ (point - self.origin)
+        with np.errstate(over="ignore", invalid="ignore"):
+            local = self.camera_to_projection @ (point - self.origin)
         if local[2] <= 0 or not finite(local):
             return None
-        return local[:2] / local[2], local[2]
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            coordinates = local[:2] / local[2]
+        if not finite(coordinates):
+            return None
+        return coordinates, local[2]
 
     def forward(self, point, basis):
-        if self.origin is None:
-            return self.center + self.scale * point[:2], self.scale[:, None] * basis[:2]
-        normalized = self.normalized(point)
-        if normalized is None:
-            return None
-        coords, depth = normalized
-        rotated_basis = self.camera_to_projection @ basis
-        jac = (rotated_basis[:2] - np.outer(coords, rotated_basis[2])) / depth
-        if self.distortion is not None:
-            coords, derivative = distortion_map(*coords, self.distortion)
-            jac = derivative @ jac
-        return self.center + self.scale * coords, self.scale[:, None] * jac
+        # A small positive depth can have representable pixel coordinates
+        # while its derivative exceeds binary64. The caller treats the
+        # derivative and the projected point as separate observations.
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            if self.origin is None:
+                return self.center + self.scale * point[:2], self.scale[:, None] * basis[:2]
+            normalized = self.normalized(point)
+            if normalized is None:
+                return None
+            coords, depth = normalized
+            rotated_basis = self.camera_to_projection @ basis
+            jac = (rotated_basis[:2] - np.outer(coords, rotated_basis[2])) / depth
+            if self.distortion is not None:
+                coords, derivative = distortion_map(*coords, self.distortion)
+                jac = derivative @ jac
+            return self.center + self.scale * coords, self.scale[:, None] * jac
 
     def sensor_ray(self, full_px, radius):
         coords = (np.asarray(full_px) - self.center) / self.scale

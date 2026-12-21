@@ -1,6 +1,7 @@
 """Analytical fixtures for the production geometry entry point."""
 
 from copy import deepcopy
+from fractions import Fraction
 import json
 from math import asin, pi, sqrt
 import unittest
@@ -305,3 +306,69 @@ class OpticalGeometryTest(unittest.TestCase):
         self.assertEqual(geometry.summary.mount.reference_registration_error_mm.value, 0)
         self.assertEqual(geometry.evaluate_point((0, 0), 0).projection.code, "configuration_mismatch")
         self.assertEqual(geometry.summary.distortion_applied.code, "configuration_mismatch")
+
+    def test_warped_samples_cannot_move_an_inclusive_endpoint_outside(self):
+        request = calibrated({"k1": 1, "k2": 0, "k3": 0, "p1": 0, "p2": 0})
+        request["target"]["position_xy_camera_mm"] = [0, 0]
+        request["optics"]["intrinsics"].update(fx_px=128, cx_px=115.5, cy_px=140)
+        geometry = prepare_geometry(request)
+        segment = Segment((-.29, 0), (.25, 0))
+        result = geometry.evaluate_domain(DomainQuery(segment, Interval(0, 0),
+                                                       sample_budget=8, bound_operation_budget=8))
+        witnesses = result.active_frame_minimum_margin_px.samples
+        self.assertEqual(geometry.evaluate_point(segment.end_target_mm, 0).active_frame_margin_px.value, 0)
+        self.assertTrue(any(w.target_mm == segment.end_target_mm and w.enclosure == Interval(0, 0)
+                            for w in witnesses))
+        self.assertFalse(any(w.enclosure is not None and w.enclosure.maximum < 0 for w in witnesses))
+
+    def test_warped_witness_coordinates_are_exactly_on_oblique_segment(self):
+        request = calibrated({"k1": 1, "k2": 0, "k3": 0, "p1": 0, "p2": 0})
+        geometry = prepare_geometry(request)
+        segment = Segment((-.29, -.13), (.25, .075))
+        result = geometry.evaluate_domain(DomainQuery(segment, Interval(.1, .3),
+                                                       sample_budget=40, bound_operation_budget=8))
+        witnesses = result.active_frame_minimum_margin_px.samples
+        self.assertTrue(witnesses)
+        sx, sy = map(Fraction, segment.start_target_mm)
+        ex, ey = map(Fraction, segment.end_target_mm)
+        for witness in witnesses:
+            x, y = map(Fraction, witness.target_mm)
+            self.assertGreaterEqual(x, sx)
+            self.assertLessEqual(x, ex)
+            self.assertEqual((x-sx)*(ey-sy), (y-sy)*(ex-sx))
+            self.assertGreaterEqual(witness.time_s, .1)
+            self.assertLessEqual(witness.time_s, .3)
+
+    def test_warped_moving_feature_retains_certified_temporal_midpoint_clip(self):
+        request = calibrated({"k1": 1, "k2": 0, "k3": 0, "p1": .05, "p2": .01})
+        request["exposure"]["velocity_target_mm_per_s"] = [1, 0]
+        geometry = prepare_geometry(request)
+        segment = Segment((-.5, 0), (-.5, .01))
+        for point in (segment.start_target_mm, segment.end_target_mm):
+            for time in (0, 1):
+                self.assertGreater(geometry.evaluate_point(point, time).active_frame_margin_px.value, 0)
+        result = geometry.evaluate_domain(DomainQuery(segment, Interval(0, 1),
+                                                       sample_budget=8, bound_operation_budget=8))
+        witnesses = result.active_frame_minimum_margin_px.samples
+        self.assertTrue(any(w.time_s == .5 and w.enclosure is not None and w.enclosure.maximum < 0
+                            for w in witnesses))
+
+    def test_projected_point_survives_nonrepresentable_jacobian(self):
+        request = calibrated({"k1": 0, "k2": 0, "k3": 0, "p1": 0, "p2": 0})
+        request["target"]["position_z"]["value_mm"] = 1e-305
+        request["target"]["rotation_xyz_rad"] = [0, .4, 0]
+        projection = prepare_geometry(request).evaluate_point((0, 0), 0).projection
+        self.assertIsInstance(projection, Known)
+        self.assertEqual(projection.value.full_px[0], 100)
+        self.assertAlmostEqual(projection.value.full_px[1] / 2.5e306, 1)
+        self.assertIsInstance(projection.value.jacobian_px_per_mm, Unavailable)
+
+    def test_field_of_view_uses_camera_axes_even_when_chart_rolls(self):
+        request = fixture()
+        request["camera"] = {"full_size_px": [8, 8], "pixel_pitch_mm": .01}
+        request["optics"]["magnification"] = .01
+        request["optics"]["full_sensor_center_px"] = [3.5, 3.5]
+        request["target"]["rotation_xyz_rad"] = [0, 0, pi/4]
+        fov = prepare_geometry(request).summary.field_of_view_at_start_target_plane_mm.value
+        self.assertAlmostEqual(fov[0], 8)
+        self.assertAlmostEqual(fov[1], 8)
