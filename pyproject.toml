@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "camera-simulator-mcp"
+version = "1.0.0"
+description = "Stateless geometric camera assembly simulation over MCP"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "anyio>=4.10,<5",
+    "jsonschema==4.26.0",
+    "mcp==2.4.0",
+    "numpy==2.5.5",
+    "Pillow==13.0.0",
+]
+
+[project.scripts]
+camera-simulator-mcp = "camera_simulator_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["camera_simulator_mcp"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"schemas/v1" = "camera_simulator_mcp/schemas/v1"
