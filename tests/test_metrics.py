@@ -1,6 +1,7 @@
 """Decision and area acceptance against the frozen development geometry."""
 
 import json
+from math import hypot
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
@@ -262,10 +263,91 @@ class MetricsTest(unittest.TestCase):
         result = evaluate_metrics(self.request, FixtureGeometry(self.request))
         self.assertEqual(result["whole_target_visibility_decision"]["state"], "pass")
 
+    def test_visible_area_proof_includes_input_provenance(self):
+        self.request["features"] = []
+        self.request["coverage"]["minimum_visible_fraction"] = .4
+        result = evaluate_metrics(self.request, FixtureGeometry(self.request))
+        self.assertEqual(result["whole_target_visibility_decision"]["state"], "pass")
+        bound = result["whole_target_visible_fraction_bounds"]
+        self.assertEqual(bound["value"], {"minimum": .46875, "maximum": 1.0})
+        expected = ["/camera", "/coverage", "/optics", "/target"]
+        self.assertEqual(bound["provenance_paths"], expected)
+        self.assertEqual(bound["assumption_paths"], expected)
+
+    def test_unavailable_grid_coverage_limits_are_omitted(self):
+        self.request["coverage"].update(require_image_circle=True, maximum_defocus_diameter_px=1)
+        result = evaluate_metrics(self.request, FixtureGeometry(self.request))
+        grid = result["focus_grid"]
+        self.assertEqual(grid["coverage_limits_evaluated"], ["active_frame", "working_range"])
+        self.assertEqual(grid["visible_fraction_whole_target"]["state"], "unavailable")
+        self.assertEqual(grid["visible_and_in_focus_fraction_whole_target"]["state"], "unavailable")
+
+    def test_uncertainty_withholds_proofs_at_nominal_grid_centers(self):
+        self.request["exposure"]["duration_s"] = 0
+        nominal = evaluate_metrics(self.request, FixtureGeometry(self.request))["focus_grid"]
+        self.assertEqual(nominal["samples"][10]["visibility"]["state"], "pass")
+        self.assertEqual(nominal["samples"][11]["visibility"]["state"], "fail")
+        for limits, index in (((0, 1), 10), ((-1, 0), 11)):
+            with self.subTest(limits=limits):
+                self.bound("/target/position_xy_camera_mm/0", *limits)
+                grid = evaluate_metrics(self.request, FixtureGeometry(self.request))["focus_grid"]
+                point = grid["samples"][index]
+                self.assertEqual(point["visibility"]["state"], "indeterminate")
+                self.assertNotIn("basis", point["visibility"])
+                self.assertEqual(point["pixel_active"], nominal["samples"][index]["pixel_active"])
+                estimate = grid["visible_fraction_whole_target"]
+                self.assertEqual(estimate["value"], nominal["visible_fraction_whole_target"]["value"])
+                self.assertEqual(estimate["validation"], "diagnostic")
+                self.assertIn("/target/position_xy_camera_mm/0", estimate["assumption_paths"])
+                self.request["provenance"].pop()
+
+    def test_uncertainty_withholds_whole_sensor_circle_proof(self):
+        self.request["exposure"]["duration_s"] = 0
+        self.request["image_circle"] = {
+            "diameter_mm": .1, "center_camera_mm": [0, 0, 0], "normal_camera": [0, 0, 1],
+            "sensor_mapping": {"kind": "coplanar"},
+        }
+        geometry = FixtureGeometry(self.request)
+        margin = .05 - hypot(.03, .03)
+        geometry._summary = replace(
+            geometry.summary, image_circle_active_sensor_minimum_margin_mm=Known(margin, "diagnostic"),
+        )
+        circle = evaluate_metrics(self.request, geometry)["whole_active_sensor_image_circle"]
+        self.assertEqual(circle["decision"]["state"], "pass")
+        self.bound("/image_circle/diameter_mm", .05, .1)
+        circle = evaluate_metrics(self.request, geometry)["whole_active_sensor_image_circle"]
+        self.assertEqual(circle["minimum_margin_mm"]["value"], margin)
+        self.assertEqual(circle["decision"]["state"], "indeterminate")
+
+    def add_travel_constraint(self):
+        self.request["constraints"] = [{
+            "id": "travel", "quantity": "lens_shift_x_mm",
+            "allowed": {"minimum": -2, "maximum": 2}, "required": True,
+        }]
+        self.request["provenance"].append({**self.request["provenance"][0], "path": "/constraints"})
+
+    def test_missing_or_mismatched_required_constraint_prevents_pass(self):
+        self.add_travel_constraint()
+        self.request["exposure"]["duration_s"] = 0
+        value = Known(1, "diagnostic")
+        for evaluations in [(), (ConstraintEvaluation("other-id", True, "met", value),),
+                            (ConstraintEvaluation("travel", False, "met", value),)]:
+            with self.subTest(evaluations=evaluations):
+                geometry = FixtureGeometry(self.request)
+                geometry._summary = replace(geometry.summary, constraints=evaluations)
+                result = evaluate_metrics(self.request, geometry)
+                self.assertEqual(result["features"][0]["joint_decision"]["state"], "pass")
+                self.assertEqual(result["assembly_decision"]["state"], "indeterminate")
+                self.assertEqual(result["assembly_decision"]["reason"]["code"], "required_constraint_unknown")
+                returned = result["constraints"][0]
+                self.assertEqual((returned["id"], returned["required"], returned["status"]),
+                                 ("travel", True, "unknown"))
+
     def test_nominal_constraints_are_diagnostics_under_uncertainty(self):
         self.request["features"] = []
+        self.add_travel_constraint()
         geometry = FixtureGeometry(self.request)
-        constraint = ConstraintEvaluation("travel", True, "exceeded", Known(2, "diagnostic"))
+        constraint = ConstraintEvaluation("travel", True, "exceeded", Known(3, "diagnostic"))
         geometry._summary = replace(geometry.summary, constraints=(constraint,))
         self.assertEqual(evaluate_metrics(self.request, geometry)["assembly_decision"]["state"], "fail")
         self.bound("/target/rotation_xyz_rad/2", -.25, .25)

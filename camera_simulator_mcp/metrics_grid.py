@@ -6,7 +6,7 @@ from math import inf, nextafter
 
 from .geometry_contract import BoundedExtremum, DomainQuery, Interval, Known, Segment, Unavailable
 from .metrics_decisions import (
-    FOCUS_GATE, UNBOUNDED, UNREQUESTED, dependency_records, failed, interval_decision, joint,
+    FOCUS_GATE, UNBOUNDED, UNREQUESTED, dependency_records, failed, indeterminate, interval_decision, joint,
     observation, passed, unresolved,
 )
 from .metrics_features import BOUNDS_LIMIT
@@ -14,16 +14,20 @@ from .metrics_features import BOUNDS_LIMIT
 ZERO_TIME = Interval(0.0, 0.0)
 NEEDS_FOCUS = Unavailable("tolerance_not_supplied", "Supply a maximum defocus diameter to compute focus coverage.")
 UNKNOWN_CELLS = Unavailable("bound_unavailable", "Some grid cells cannot be classified at their sampled centers.")
+VISIBILITY_PATHS = (
+    "/camera", "/optics", "/target/size_mm", "/target/position_xy_camera_mm",
+    "/target/position_z", "/target/rotation_xyz_rad",
+    "/coverage/require_image_circle", "/coverage/require_working_range",
+)
 
 
-def _grid_visibility(point, coverage):
-    margins = [point.active_frame_margin_px]
-    if coverage["require_image_circle"]:
-        margins.append(point.image_circle_margin_mm)
-    if coverage["require_working_range"]:
-        margins.append(point.working_range_margin_mm)
+def _grid_visibility(point, boundaries):
+    margins = {
+        name: getattr(point, field)
+        for name, field in boundaries.items()
+    }
     visibility = []
-    for margin in margins:
+    for margin in margins.values():
         if isinstance(margin, Unavailable):
             visibility.append(unresolved(margin, decision=True))
         elif margin.value < 0:
@@ -35,22 +39,30 @@ def _grid_visibility(point, coverage):
     return joint(visibility), margins
 
 
-def _grid(geometry, coverage, provenance):
+def _grid(geometry, coverage, provenance, box):
     width, height = geometry.summary.target_size_mm
     columns, rows = coverage["focus_grid_size"]
     samples = []
     visible_count = unknown_visibility = good_count = unknown_focus = 0
     blur_reasons = []
     tolerance = coverage.get("maximum_defocus_diameter_px")
-    visible_paths, focus_paths = {"/target/size_mm"}, set()
+    visible_paths, focus_paths = set(VISIBILITY_PATHS), set()
+    boundaries = {"active_frame": "active_frame_margin_px"}
+    if coverage["require_image_circle"]:
+        boundaries["image_circle"] = "image_circle_margin_mm"
+        visible_paths.add("/image_circle")
+    if coverage["require_working_range"]:
+        boundaries["working_range"] = "working_range_margin_mm"
+    evaluated = set()
 
     for row in range(rows):
         for column in range(columns):
             point = geometry.evaluate_point(
                 (width * ((column + 0.5) / columns - 0.5), height * ((row + 0.5) / rows - 0.5)), 0.0,
             )
-            visibility, margins = _grid_visibility(point, coverage)
-            for margin in [point.projection, *margins]:
+            visibility, margins = _grid_visibility(point, boundaries)
+            evaluated.update(name for name, margin in margins.items() if isinstance(margin, Known))
+            for margin in [point.projection, *margins.values()]:
                 if isinstance(margin, Known):
                     visible_paths.update(margin.provenance_paths)
                     visible_paths.update(margin.assumption_paths)
@@ -63,6 +75,7 @@ def _grid(geometry, coverage, provenance):
                     focus_paths.update(blur.provenance_paths)
                     focus_paths.update(blur.assumption_paths)
                 if isinstance(blur, Known) and blur.validation == "bench_verified":
+                    evaluated.add("focus")
                     if blur.value <= tolerance:
                         good_count += visible
                         unknown_focus += not visible
@@ -73,13 +86,18 @@ def _grid(geometry, coverage, provenance):
             if isinstance(point.projection, Known):
                 full = replace(point.projection, value=point.projection.value.full_px)
                 active = replace(point.projection, value=point.projection.value.active_px)
+            if box and visibility["state"] in {"pass", "fail"}:
+                nominal = "visible" if visible else "outside a required visibility boundary"
+                visibility = indeterminate(
+                    "bound_unavailable", f"At the nominal setting, the grid center is {nominal}.",
+                )
             samples.append({
                 "target_mm": list(point.target_mm), "time_s": 0.0,
                 "pixel_full": observation(full, list), "pixel_active": observation(active, list),
                 "visibility": visibility, "defocus_diameter_px": observation(blur),
             })
 
-    visible_paths |= {"/coverage/focus_grid_size", "/coverage/require_image_circle", "/coverage/require_working_range"}
+    visible_paths.add("/coverage/focus_grid_size")
     focus_paths |= visible_paths | {"/coverage/maximum_defocus_diameter_px"}
 
     def ratio(value, paths):
@@ -98,18 +116,11 @@ def _grid(geometry, coverage, provenance):
             UNKNOWN_CELLS if unknown_visibility else ratio(good_count / visible_count, focus_paths)
             if visible_count else Unavailable("no_visible_target", "No sampled grid centers are visible.")
         )
-    boundaries = ["active_frame"]
-    if coverage["require_image_circle"]:
-        boundaries.append("image_circle")
-    if coverage["require_working_range"]:
-        boundaries.append("working_range")
-    if tolerance is not None:
-        boundaries.append("focus")
     grid = {
         "size": list(coverage["focus_grid_size"]), "time_s": 0.0,
         "ordering": "row_major_from_negative_v_then_negative_u",
         "weighting": "equal_area_target_cell_centers",
-        "samples": samples, "coverage_limits_evaluated": boundaries,
+        "samples": samples, "coverage_limits_evaluated": [name for name in (*boundaries, "focus") if name in evaluated],
         "visible_fraction_whole_target": observation(visible_estimate),
         "visible_and_in_focus_fraction_whole_target": observation(whole_focus),
         "in_focus_fraction_of_visible": observation(visible_focus),
@@ -117,7 +128,7 @@ def _grid(geometry, coverage, provenance):
     return grid
 
 
-def _visible_area(geometry, coverage, box, budget):
+def _visible_area(geometry, coverage, records, box, budget):
     if geometry.summary.mode not in {"telecentric", "reference_plane"} or any(
         item.path.startswith("/target/size_mm/") and item.bounds.minimum != item.bounds.maximum
         for item in box
@@ -180,7 +191,13 @@ def _visible_area(geometry, coverage, box, budget):
     lower = float(exact)
     if lower > exact:
         lower = nextafter(lower, -inf)
-    return Known(Interval(lower, 1.0), "diagnostic", tuple(sorted(provenance)), tuple(sorted(assumptions)))
+    dependencies = [*VISIBILITY_PATHS, *provenance, *assumptions]
+    if coverage["require_image_circle"]:
+        dependencies.append("/image_circle")
+    if "minimum_visible_fraction" in coverage:
+        dependencies.append("/coverage/minimum_visible_fraction")
+    declared, assumed = dependency_records(records, dependencies)
+    return Known(Interval(lower, 1.0), "diagnostic", declared, assumed)
 
 
 def _area_decision(bound, threshold, varies):
@@ -195,8 +212,8 @@ def _area_decision(bound, threshold, varies):
 
 def evaluate_grid(request, geometry, box, budget):
     coverage = request["coverage"]
-    grid = _grid(geometry, coverage, request["provenance"])
-    visible = _visible_area(geometry, coverage, box, budget)
+    grid = _grid(geometry, coverage, request["provenance"], box)
+    visible = _visible_area(geometry, coverage, request["provenance"], box, budget)
     # The current geometry interface does not certify bench-qualified defocus
     # over an entire chart cell. Expose point estimates separately.
     focus = NEEDS_FOCUS if "maximum_defocus_diameter_px" not in coverage else UNBOUNDED

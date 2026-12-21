@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import fields
 from typing import Any
 
-from .geometry_contract import Geometry, Interval, ParameterInterval, Unavailable
+from .geometry_contract import ConstraintEvaluation, Geometry, Interval, ParameterInterval, Unavailable
 from .metrics_decisions import (
     Wire, failed, indeterminate, interval_decision, joint, observation, passed, unresolved,
 )
@@ -35,12 +35,31 @@ def _intersection(intersection):
     return result
 
 
-def _circle_decision(margin):
+def _circle_decision(margin, box):
     if isinstance(margin, Unavailable):
         return unresolved(margin, decision=True)
-    # The whole-active-sensor circle report describes the nominal assembly
-    # independently of the optical mode and of any feature/area inquiry.
+    if box:
+        return indeterminate(
+            "bound_unavailable", "The active sensor's image-circle margin is available at the nominal setting only.",
+        )
     return interval_decision(Interval(margin.value, margin.value), 0.0, True)
+
+
+def _requested_constraints(requested, evaluated):
+    by_id = {constraint.id: constraint for constraint in evaluated}
+    constraints = []
+    for item in requested:
+        key, required = item["id"], item["required"]
+        evaluation = by_id.get(key)
+        if evaluation is None or evaluation.required != required:
+            evaluation = ConstraintEvaluation(
+                key, required, "unknown", Unavailable(
+                    "required_constraint_unknown",
+                    f"Geometry has no evaluation matching constraint {key} and its requested required status.",
+                ),
+            )
+        constraints.append(evaluation)
+    return constraints
 
 
 def _constraint_decisions(constraints, box):
@@ -75,16 +94,17 @@ def evaluate_metrics(request: Mapping[str, Any], geometry: Geometry) -> Wire:
             ("minimum_visible_and_in_focus_fraction", "whole_target_focus_decision"),
         ) if threshold in request["coverage"]
     ]
+    constraints = _requested_constraints(request.get("constraints", ()), summary.constraints)
     assembly = joint([
         *[feature["joint_decision"] for feature in features if feature["requirements"]],
-        *area_requirements, *_constraint_decisions(summary.constraints, box),
+        *area_requirements, *_constraint_decisions(constraints, box),
     ])
     circle = summary.image_circle_active_sensor_minimum_margin_mm
     return {
         "constraints": [
             {"id": constraint.id, "required": constraint.required, "status": constraint.status,
              "value": observation(constraint.value)}
-            for constraint in summary.constraints
+            for constraint in constraints
         ],
         "mount": {field.name: observation(getattr(summary.mount, field.name)) for field in fields(summary.mount)},
         "distortion_applied": observation(summary.distortion_applied),
@@ -92,7 +112,7 @@ def evaluate_metrics(request: Mapping[str, Any], geometry: Geometry) -> Wire:
         "field_of_view_at_target_plane_mm": observation(summary.field_of_view_at_start_target_plane_mm, list),
         "active_frame_margins_px": observation(summary.target_frame_margins_at_start_px, _margins),
         "whole_active_sensor_image_circle": {
-            "minimum_margin_mm": observation(circle), "decision": _circle_decision(circle),
+            "minimum_margin_mm": observation(circle), "decision": _circle_decision(circle, box),
         },
         "best_focus_plane": observation(summary.best_focus_plane, lambda plane: {
             "normal_camera": list(plane.normal_camera), "offset_mm": plane.offset_mm,
