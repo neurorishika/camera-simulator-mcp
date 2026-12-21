@@ -186,7 +186,10 @@ class ProjectionModel:
             return self.center + self.scale * coords, self.scale[:, None] * jac
 
     def sensor_ray(self, full_px, radius):
-        coords = (np.asarray(full_px) - self.center) / self.scale
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            coords = (np.asarray(full_px) - self.center) / self.scale
+        if not finite(coords):
+            return None
         if self.origin is None:
             return np.array((*coords, 0)), np.array((0, 0, 1))
         if self.distortion is not None:
@@ -195,4 +198,8 @@ class ProjectionModel:
             coords = invert_distortion(coords, self.distortion, radius)
             if coords is None:
                 return None
-        return self.origin, self.camera_to_projection.T @ np.array((*coords, 1))
+        with np.errstate(over="ignore", invalid="ignore"):
+            direction = self.camera_to_projection.T @ np.array((*coords, 1))
+        if not finite(direction):
+            return None
+        return self.origin, direction

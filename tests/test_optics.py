@@ -392,3 +392,12 @@ class OpticalGeometryTest(unittest.TestCase):
         encoded = json.loads(json.dumps(asdict(summary), allow_nan=False))
         self.assertEqual(encoded["mount"]["applied_axial_change_mm"]["value"], -5)
         self.assertIs(type(summary.mount.applied_axial_change_mm.value), float)
+
+    def test_extreme_finite_pixel_pitch_preserves_forward_projection(self):
+        request = fixture()
+        request["camera"]["pixel_pitch_mm"] = 1e308
+        geometry = prepare_geometry(request)
+        self.assertEqual(geometry.evaluate_point((0, 0), 0).projection.value.full_px, (4.5, 3.5))
+        self.assertEqual(geometry.sensor_to_target((4.5, 3.5), 0).value, (0, 0))
+        self.assertEqual(geometry.sensor_to_target((1, 1), 0).code, "invalid_mapping")
+        self.assertEqual(geometry.summary.field_of_view_at_start_target_plane_mm.code, "invalid_mapping")
