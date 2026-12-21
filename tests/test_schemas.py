@@ -74,6 +74,9 @@ class SchemaTest(unittest.TestCase):
         }
         self.assertFalse(self.validators["request"].is_valid(candidate))
 
+    def test_mcp_output_schema_declares_object_root(self):
+        self.assertEqual(self.validators["response"].schema["type"], "object")
+
     def test_error_envelope(self):
         response = {
             "schema_version": "1.0",

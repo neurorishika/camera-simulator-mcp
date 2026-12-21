@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:camera-simulator-mcp:v1:response",
+  "type": "object",
   "oneOf": [
     {
       "type": "object",
