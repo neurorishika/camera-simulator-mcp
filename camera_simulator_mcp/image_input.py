@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import binascii
 from io import BytesIO
-from struct import error as StructError
+from struct import Struct, error as StructError
 from typing import Mapping
 
 import numpy as np
@@ -16,6 +16,9 @@ MAX_IMAGE_BASE64 = 4 * ((MAX_IMAGE_BYTES + 2) // 3)
 MAX_IMAGE_SIDE = 8192
 MAX_IMAGE_PIXELS = 16_777_216
 _IMAGE_PATH = "/target/appearance"
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+_PNG_CHUNK_HEADER = Struct(">I4s")
+_PNG_CHUNK_CRC = Struct(">I")
 
 
 class RenderInputError(ValueError):
@@ -31,6 +34,30 @@ class ImageLimitReached(ValueError):
     """The encoded or decoded raster would exceed its processing budget."""
 
 
+def _validate_png_chunks(data: bytes) -> None:
+    """Check every complete chunk, including the terminal IEND CRC."""
+    view = memoryview(data)
+    offset = len(_PNG_SIGNATURE)
+    while offset + 12 <= len(view):
+        length, kind = _PNG_CHUNK_HEADER.unpack_from(view, offset)
+        crc_offset = offset + 8 + length
+        end = crc_offset + 4
+        if end > len(view):
+            break
+        checksum = binascii.crc32(view[offset + 4:crc_offset])
+        if checksum != _PNG_CHUNK_CRC.unpack_from(view, crc_offset)[0]:
+            break
+        if kind == b"IEND":
+            if length == 0 and end == len(view):
+                return
+            break
+        offset = end
+    raise RenderInputError(
+        _IMAGE_PATH + "/data_base64", "invalid_image",
+        "PNG chunks must have valid checksums and end with a complete IEND chunk.",
+    )
+
+
 def decode_monochrome(appearance: Mapping) -> np.ndarray:
     encoded = appearance["data_base64"]
     data_path = _IMAGE_PATH + "/data_base64"
@@ -44,7 +71,7 @@ def decode_monochrome(appearance: Mapping) -> np.ndarray:
         raise ImageLimitReached("Target raster exceeds 8 MiB of image bytes.")
 
     media_type = appearance["media_type"]
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+    if data.startswith(_PNG_SIGNATURE):
         image_format = "PNG"
         actual_media_type = "image/png"
     elif data.startswith(b"\xff\xd8\xff"):
@@ -65,9 +92,8 @@ def decode_monochrome(appearance: Mapping) -> np.ndarray:
                     raise ImageLimitReached("Target raster exceeds 8192 px on an axis or 16,777,216 pixels.")
                 if getattr(image, "n_frames", 1) != 1:
                     raise RenderInputError(data_path, "invalid_image", "Expected a single-frame target raster.")
-                image.verify()
-            buffer.seek(0)
-            with Image.open(buffer, formats=[image_format]) as image:
+                if image_format == "PNG":
+                    _validate_png_chunks(data)
                 image.load()
                 if image.mode.startswith("I;16"):
                     # Pillow's L conversion clips 16-bit grayscale instead of scaling it.

@@ -19,9 +19,10 @@ does not model the orientation of an oblique pupil, energy redistribution at
 the chart silhouette, or the wave-optical point spread function.
 
 The optional overlay is a separate t=0 sample map at the native active-frame
-size. A white dot indicates a visible sample that meets the supplied focus
-tolerance, a gray diagonal cross indicates a known failure, and a lighter
-gray plus indicates unavailable focus or visibility information. It is a
+size. A white dot indicates verified visibility and a bench-verified
+diameter that meets the supplied focus tolerance. A gray diagonal cross
+indicates a qualified failure. A lighter gray plus indicates an
+unqualified or unavailable focus or visibility result. It is a
 sample display. Lower intensities take precedence where glyphs overlap.
 """
 
@@ -74,9 +75,12 @@ def _format_image(
     request: Mapping,
     *,
     motion_sample_count: int | None = None,
+    uses_circle: bool = False,
 ) -> tuple[dict, RenderedImage]:
-    measurement_groups = {"camera", "optics", "target", "reference", "mount", "spacing"}
+    measurement_groups = {"camera", "optics", "target", "reference", "mount", "candidate_configuration"}
     measurement_groups.add("coverage" if motion_sample_count is None else "exposure")
+    if uses_circle:
+        measurement_groups.add("image_circle")
     records = [
         record for record in request.get("provenance", ())
         if record["path"].split("/", 2)[1] in measurement_groups
@@ -182,12 +186,13 @@ def _snapshot(
     time: float,
     pattern: str,
     texture: np.ndarray | None,
-) -> np.ndarray:
+) -> tuple[np.ndarray, bool]:
     left, top = origin
     width, height = size
     target_width, target_height = target_size
     sharp = np.zeros((height, width), dtype=np.float32)
     diameters = np.zeros((height, width), dtype=np.float64)
+    uses_circle = False
     inverse_at = geometry.sensor_to_target
     evaluate_at = geometry.evaluate_point
     for row in range(height):
@@ -209,13 +214,15 @@ def _snapshot(
                     raise _UnsupportedMapping(point.projection)
                 continue
             circle = point.image_circle_margin_mm
-            if isinstance(circle, Known) and isfinite(circle.value) and circle.value < 0:
-                continue
+            if isinstance(circle, Known) and isfinite(circle.value):
+                uses_circle = True
+                if circle.value < 0:
+                    continue
             sharp[row, col] = _intensity(pattern, texture, min(1, max(0, u)), min(1, max(0, v)))
             diameter = point.defocus_diameter_px
             if isinstance(diameter, Known) and isfinite(diameter.value) and diameter.value > 0:
                 diameters[row, col] = diameter.value
-    return _apply_defocus(sharp, diameters)
+    return _apply_defocus(sharp, diameters), uses_circle
 
 
 def _focus_overlay(size: tuple[int, int], grid: Mapping, tolerance: float | None) -> np.ndarray | None:
@@ -231,13 +238,19 @@ def _focus_overlay(size: tuple[int, int], grid: Mapping, tolerance: float | None
         if not (-0.5 <= u <= width - 0.5 and -0.5 <= v <= height - 0.5):
             continue
         col, row = min(width - 1, floor(u + 0.5)), min(height - 1, floor(v + 0.5))
-        visibility = sample["visibility"]["state"]
+        visibility = sample["visibility"]
+        proven = visibility.get("basis") == "conservative_proof"
+        proven_visible = proven and visibility["state"] == "pass"
+        proven_outside = proven and visibility["state"] == "fail"
         diameter = sample["defocus_diameter_px"]
-        has_focus = diameter["state"] == "available" and tolerance is not None
-        if visibility == "fail" or (has_focus and diameter["value"] > tolerance):
+        qualified_focus = (
+            proven_visible and tolerance is not None and diameter["state"] == "available"
+            and diameter.get("validation") == "bench_verified"
+        )
+        if proven_outside or (qualified_focus and diameter["value"] > tolerance):
             offsets = ((0, 0), (-1, -1), (1, -1), (-1, 1), (1, 1))
             intensity = 112
-        elif visibility == "pass" and has_focus:
+        elif qualified_focus:
             offsets = ((0, 0),)
             intensity = 255
         else:
@@ -298,10 +311,13 @@ def render_images(
         if appearance["kind"] == "image":
             texture = decode_monochrome(appearance)
         combined = np.zeros((size[1], size[0]), dtype=np.float64)
+        uses_circle = False
         for time in times:
-            combined += _snapshot(
+            snapshot, snapshot_uses_circle = _snapshot(
                 geometry, origin, size, summary.target_size_mm, time, appearance.get("pattern", ""), texture,
             )
+            combined += snapshot
+            uses_circle |= snapshot_uses_circle
         pixels = np.clip(np.rint(combined / len(times)), 0, 255).astype(np.uint8)
     except ImageLimitReached as exc:
         primary_reason = _unavailable("limit_reached", str(exc))
@@ -310,14 +326,14 @@ def render_images(
 
     if primary_reason is None:
         metadata["active_frame_png"], image = _format_image(
-            pixels, origin, "active_frame", request, motion_sample_count=len(times),
+            pixels, origin, "active_frame", request, motion_sample_count=len(times), uses_circle=uses_circle,
         )
         images.append(image)
         if crop is not None:
             x, y, width, height = crop
             metadata["native_crop_png"], image = _format_image(
                 pixels[y:y + height, x:x + width], (origin[0] + x, origin[1] + y),
-                "native_crop", request, motion_sample_count=len(times),
+                "native_crop", request, motion_sample_count=len(times), uses_circle=uses_circle,
             )
             images.append(image)
     else:
@@ -331,7 +347,8 @@ def render_images(
         elif len(serialized_focus_grid.get("samples", ())) > _MAX_OVERLAY_POINTS:
             metadata["focus_overlay_png"] = _unavailable("limit_reached", "Focus grid exceeds 16,384 points.")
         else:
-            tolerance = request.get("coverage", {}).get("maximum_defocus_diameter_px")
+            coverage = request["coverage"]
+            tolerance = coverage.get("maximum_defocus_diameter_px")
             overlay = _focus_overlay(size, serialized_focus_grid, tolerance)
             if overlay is None:
                 reason = next((
@@ -342,6 +359,8 @@ def render_images(
                 ), {"code": "no_visible_target", "detail": "No focus grid points map into the active frame."})
                 metadata["focus_overlay_png"] = _unavailable(reason["code"], reason["detail"])
             else:
-                metadata["focus_overlay_png"], image = _format_image(overlay, origin, "focus_overlay", request)
+                metadata["focus_overlay_png"], image = _format_image(
+                    overlay, origin, "focus_overlay", request, uses_circle=coverage["require_image_circle"],
+                )
                 images.append(image)
     return RenderResult(metadata, tuple(images))

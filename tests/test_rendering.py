@@ -53,6 +53,12 @@ def encode_image(pixels, image_format="PNG", **options):
         return buffer.getvalue()
 
 
+def validate_render_metadata(result):
+    response = json.loads((_FIXTURE.parents[2] / "schemas/v1/response.schema.json").read_text())
+    render_schema = response["oneOf"][0]["properties"]["result"]["properties"]["render"]
+    Draft202012Validator({**render_schema, "$defs": response["$defs"]}).validate(result.metadata)
+
+
 class BlurAndCircleGeometry(FixtureGeometry):
     def evaluate_point(self, target_mm, time_s):
         result = super().evaluate_point(target_mm, time_s)
@@ -80,9 +86,7 @@ class RendererTests(unittest.TestCase):
         self.assertEqual(result.metadata["native_crop_png"]["value"]["origin_full_px"], [5, 5])
         self.assertEqual(result.metadata["native_crop_png"]["value"]["size_px"], [2, 2])
         self.assertEqual(result.metadata["native_crop_png"]["value"]["motion_sample_count"], 1)
-        response = json.loads((_FIXTURE.parents[2] / "schemas/v1/response.schema.json").read_text())
-        render_schema = response["oneOf"][0]["properties"]["result"]["properties"]["render"]
-        Draft202012Validator({**render_schema, "$defs": response["$defs"]}).validate(result.metadata)
+        validate_render_metadata(result)
 
     def test_motion_integrates_velocity_and_exposure_and_skips_static_work(self):
         for duration, velocity, expected, count in ((1, 1, 64, 8), (0.5, 1, 128, 8),
@@ -115,8 +119,10 @@ class RendererTests(unittest.TestCase):
             "samples": [{
                 "pixel_full": {"state": "available", "value": projection.full_px},
                 "pixel_active": {"state": "available", "value": projection.active_px},
-                "defocus_diameter_px": {"state": "available", "value": 2},
-                "visibility": {"state": "pass"},
+                "defocus_diameter_px": {
+                    "state": "available", "value": 2, "validation": "bench_verified",
+                },
+                "visibility": {"state": "pass", "basis": "conservative_proof"},
             }],
         }
         result = render_images(geometry, request, grid)
@@ -126,6 +132,43 @@ class RendererTests(unittest.TestCase):
         self.assertEqual(result.metadata["focus_overlay_png"]["value"]["focus_grid_time_s"], 0)
         self.assertEqual(result.metadata["focus_overlay_png"]["value"]["origin_full_px"], [2, 1])
         self.assertEqual(result.images[1].content_id, "focus_overlay")
+
+        neutral = expected.copy()
+        neutral[4, 2] = neutral[4, 1] = neutral[4, 3] = neutral[3, 2] = neutral[5, 2] = 176
+        for quality, value, visibility in (
+            ("unvalidated", 1, {"state": "pass", "basis": "conservative_proof"}),
+            ("unvalidated", 3, {"state": "pass", "basis": "conservative_proof"}),
+            ("bench_verified", 1, {"state": "indeterminate", "reason": {"code": "bound_unavailable"}}),
+        ):
+            with self.subTest(quality=quality, diameter=value, visibility=visibility["state"]):
+                sample = grid["samples"][0]
+                sample["defocus_diameter_px"].update(validation=quality, value=value)
+                sample["visibility"] = visibility
+                result = render_images(geometry, request, grid)
+                np.testing.assert_array_equal(image_array(result.images[1]), neutral)
+
+    def test_circle_assumptions_are_reported_on_dependent_images(self):
+        request = fixture_request()
+        request["render"].update(focus_overlay=True, native_crop={"origin_px": [3, 4], "size_px": [2, 2]})
+        request["coverage"]["require_image_circle"] = True
+        for record in request["provenance"]:
+            record["kind"] = "measured"
+        request["provenance"].append(dict(request["provenance"][0], path="/image_circle", kind="assumed"))
+        grid = {"time_s": 0, "samples": [{
+            "pixel_active": {"state": "available", "value": [4, 4]},
+            "defocus_diameter_px": {"state": "unavailable"},
+            "visibility": {"state": "fail", "basis": "conservative_proof"},
+        }]}
+        geometry = BlurAndCircleGeometry(request)
+        result = render_images(geometry, request, grid)
+        validate_render_metadata(result)
+        for metadata in result.metadata.values():
+            self.assertEqual(metadata["assumption_paths"], ["/image_circle"])
+            self.assertTrue({"/image_circle", "/camera", "/optics", "/target"} <= set(metadata["provenance_paths"]))
+        request["coverage"]["require_image_circle"] = False
+        result = render_images(geometry, request, grid)
+        self.assertEqual(result.metadata["focus_overlay_png"]["assumption_paths"], [])
+        self.assertEqual(result.metadata["active_frame_png"]["assumption_paths"], ["/image_circle"])
 
     def test_invalid_pixels_are_dark_and_unsupported_model_is_unavailable(self):
         request = fixture_request(duration=1, pattern="landmark_grid")
@@ -215,6 +258,15 @@ class ImageInputTests(unittest.TestCase):
         with self.assertRaises(RenderInputError) as raised:
             decode_monochrome(invalid_inputs[-1])
         self.assertEqual(raised.exception.path, "/target/appearance/media_type")
+
+    def test_png_requires_a_complete_terminal_iend_chunk_with_valid_crc(self):
+        png = encode_image(np.full((8, 8), 255, dtype=np.uint8))
+        for malformed in (png[:-12], png[:-4], png[:-1] + bytes([png[-1] ^ 1]), png + b"trailing"):
+            with self.subTest(byte_count=len(malformed)):
+                with self.assertRaises(RenderInputError) as raised:
+                    decode_monochrome(appearance(malformed))
+                self.assertEqual(raised.exception.code, "invalid_image")
+                self.assertEqual(raised.exception.path, "/target/appearance/data_base64")
 
     def test_jpeg_uses_encoded_orientation_and_16_bit_png_scales_grayscale(self):
         texture = np.tile(np.array([0, 0, 0, 0, 255, 255, 255, 255], dtype=np.uint8), (4, 1))
