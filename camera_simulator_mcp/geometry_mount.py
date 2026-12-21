@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal
+from math import isfinite
 
 from .geometry_contract import MountDiagnostics, Unavailable
 
@@ -116,7 +117,11 @@ def mount_diagnostics(candidate, reference, change, observation, path):
     def diagnostic(value, *paths):
         if value is None:
             return NO_MOUNT
-        return observation(float(value) if isinstance(value, Decimal) else value, *paths)
+        if isinstance(value, Decimal):
+            value = float(value)
+            if not isfinite(value):
+                return Unavailable("limit_reached", "A registration value exceeds finite response representation.")
+        return observation(value, *paths)
 
     return MountDiagnostics(
         diagnostic(candidate.thread_match, "/mount"),
@@ -126,7 +131,7 @@ def mount_diagnostics(candidate, reference, change, observation, path):
         diagnostic(candidate.actual, "/mount"),
         diagnostic(candidate.error, "/mount"),
         diagnostic(reference.error, "/reference/mount"),
-        change if isinstance(change, Unavailable) else observation(
+        change if isinstance(change, Unavailable) else diagnostic(
             change, "/mount", "/reference/mount", path + "/spacing"
         ),
     )

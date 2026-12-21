@@ -1,6 +1,7 @@
 """Analytical fixtures for the production geometry entry point."""
 
 from copy import deepcopy
+from dataclasses import asdict
 from fractions import Fraction
 import json
 from math import asin, pi, sqrt
@@ -372,3 +373,22 @@ class OpticalGeometryTest(unittest.TestCase):
         fov = prepare_geometry(request).summary.field_of_view_at_start_target_plane_mm.value
         self.assertAlmostEqual(fov[0], 8)
         self.assertAlmostEqual(fov[1], 8)
+
+    def test_mount_diagnostics_encode_as_finite_json_numbers(self):
+        request = physical()
+        reference_mount = {"camera_mount": "CS", "lens_mount": "C", "installed_spacing_mm": 5}
+        request["reference"]["mount"] = reference_mount
+        request["mount"] = deepcopy(reference_mount)
+        request["optics"]["lens_pose"]["shift_xy_mm"] = [1, 0]
+        summary = prepare_geometry(request).summary
+        encoded = json.loads(json.dumps(asdict(summary), allow_nan=False))
+        self.assertEqual(encoded["mount"]["applied_axial_change_mm"]["value"], 0)
+        self.assertIs(type(summary.mount.applied_axial_change_mm.value), float)
+        request["reference"]["fixed_quantities"].remove("axial_spacing")
+        request["candidate_configuration"]["spacing_setting_id"] = "ring removed"
+        request["mount"]["installed_spacing_mm"] = 0
+        request["optics"]["spacing"] = {"kind": "mount_registration", "baseline": {"kind": "measured_reference"}}
+        summary = prepare_geometry(request).summary
+        encoded = json.loads(json.dumps(asdict(summary), allow_nan=False))
+        self.assertEqual(encoded["mount"]["applied_axial_change_mm"]["value"], -5)
+        self.assertIs(type(summary.mount.applied_axial_change_mm.value), float)
