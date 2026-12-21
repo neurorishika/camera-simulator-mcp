@@ -1,0 +1,1429 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:camera-simulator-mcp:v1:request",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "candidate_configuration": {
+      "$ref": "#/$defs/configuration"
+    },
+    "reference": {
+      "type": "object",
+      "properties": {
+        "configuration": {
+          "$ref": "#/$defs/configuration"
+        },
+        "fixed_quantities": {
+          "$ref": "#/$defs/fixed_quantities"
+        },
+        "mount": {
+          "$ref": "#/$defs/mount"
+        }
+      },
+      "required": [
+        "configuration",
+        "fixed_quantities"
+      ],
+      "additionalProperties": false
+    },
+    "camera": {
+      "type": "object",
+      "properties": {
+        "full_size_px": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20000
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "pixel_pitch_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "active_crop": {
+          "$ref": "#/$defs/crop"
+        }
+      },
+      "required": [
+        "full_size_px",
+        "pixel_pitch_mm"
+      ],
+      "additionalProperties": false
+    },
+    "optics": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "conventional_physical"
+            },
+            "anchor": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "measured",
+                    "nominal"
+                  ]
+                },
+                "effective_focal_length_mm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "focus_distance": {
+                  "type": "object",
+                  "properties": {
+                    "value_mm": {
+                      "type": "number"
+                    },
+                    "reference": {
+                      "enum": [
+                        "sensor",
+                        "front_principal_plane",
+                        "front_lens",
+                        "front_lens_proxy"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value_mm",
+                    "reference"
+                  ],
+                  "additionalProperties": false
+                },
+                "rear_principal_distance_mm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "front_lens_from_principal_plane_mm": {
+                  "type": "number"
+                },
+                "applicability": {
+                  "$ref": "#/$defs/applicability"
+                }
+              },
+              "required": [
+                "kind",
+                "effective_focal_length_mm"
+              ],
+              "additionalProperties": false
+            },
+            "spacing": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "unchanged"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "explicit_net_change"
+                    },
+                    "added_mm": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "added_mm"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "mount_registration"
+                    },
+                    "baseline": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "measured_reference"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "nominal_zero_error"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "baseline"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "lens_pose": {
+              "type": "object",
+              "properties": {
+                "shift_xy_mm": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "tilt_xy_rad": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "pivot": {
+                  "const": "effective_principal_point"
+                }
+              },
+              "required": [
+                "shift_xy_mm",
+                "tilt_xy_rad",
+                "pivot"
+              ],
+              "additionalProperties": false
+            },
+            "f_number": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "reference_scale_check": {
+              "type": "object",
+              "properties": {
+                "at_distance": {
+                  "type": "object",
+                  "properties": {
+                    "value_mm": {
+                      "type": "number"
+                    },
+                    "reference": {
+                      "enum": [
+                        "sensor",
+                        "front_principal_plane",
+                        "front_lens",
+                        "front_lens_proxy"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value_mm",
+                    "reference"
+                  ],
+                  "additionalProperties": false
+                },
+                "scale": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "magnification"
+                        },
+                        "value": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "field_of_view"
+                        },
+                        "axis": {
+                          "enum": [
+                            "horizontal",
+                            "vertical"
+                          ]
+                        },
+                        "extent_mm": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "axis",
+                        "extent_mm"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "full_sensor_center_px": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "applicability": {
+                  "$ref": "#/$defs/applicability"
+                }
+              },
+              "required": [
+                "at_distance",
+                "scale",
+                "full_sensor_center_px",
+                "applicability"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "mode",
+            "anchor",
+            "spacing",
+            "lens_pose"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "calibrated"
+            },
+            "intrinsics": {
+              "type": "object",
+              "properties": {
+                "fx_px": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "fy_px": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "cx_px": {
+                  "type": "number"
+                },
+                "cy_px": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "fx_px",
+                "fy_px",
+                "cx_px",
+                "cy_px"
+              ],
+              "additionalProperties": false
+            },
+            "distortion": {
+              "type": "object",
+              "properties": {
+                "k1": {
+                  "type": "number"
+                },
+                "k2": {
+                  "type": "number"
+                },
+                "k3": {
+                  "type": "number"
+                },
+                "p1": {
+                  "type": "number"
+                },
+                "p2": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "k1",
+                "k2",
+                "k3",
+                "p1",
+                "p2"
+              ],
+              "additionalProperties": false
+            },
+            "applicability": {
+              "$ref": "#/$defs/applicability"
+            },
+            "projection_center_camera_mm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "camera_to_calibration_euler_xyz_rad": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "physical_blur_model": {
+              "type": "object",
+              "properties": {
+                "anchor": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "measured",
+                        "nominal"
+                      ]
+                    },
+                    "effective_focal_length_mm": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "focus_distance": {
+                      "type": "object",
+                      "properties": {
+                        "value_mm": {
+                          "type": "number"
+                        },
+                        "reference": {
+                          "enum": [
+                            "sensor",
+                            "front_principal_plane",
+                            "front_lens",
+                            "front_lens_proxy"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "value_mm",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "rear_principal_distance_mm": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "front_lens_from_principal_plane_mm": {
+                      "type": "number"
+                    },
+                    "applicability": {
+                      "$ref": "#/$defs/applicability"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "effective_focal_length_mm"
+                  ],
+                  "additionalProperties": false
+                },
+                "spacing": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "unchanged"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "explicit_net_change"
+                        },
+                        "added_mm": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "added_mm"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "mount_registration"
+                        },
+                        "baseline": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "const": "measured_reference"
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "const": "nominal_zero_error"
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "baseline"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "lens_pose": {
+                  "type": "object",
+                  "properties": {
+                    "shift_xy_mm": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "tilt_xy_rad": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "pivot": {
+                      "const": "effective_principal_point"
+                    }
+                  },
+                  "required": [
+                    "shift_xy_mm",
+                    "tilt_xy_rad",
+                    "pivot"
+                  ],
+                  "additionalProperties": false
+                },
+                "f_number": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "max_projection_difference_px": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "anchor",
+                "spacing",
+                "lens_pose",
+                "f_number",
+                "max_projection_difference_px"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "mode",
+            "intrinsics",
+            "projection_center_camera_mm",
+            "camera_to_calibration_euler_xyz_rad"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "reference_plane"
+            },
+            "framing": {
+              "type": "object",
+              "properties": {
+                "at_distance": {
+                  "type": "object",
+                  "properties": {
+                    "value_mm": {
+                      "type": "number"
+                    },
+                    "reference": {
+                      "enum": [
+                        "sensor",
+                        "front_principal_plane",
+                        "front_lens",
+                        "front_lens_proxy"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value_mm",
+                    "reference"
+                  ],
+                  "additionalProperties": false
+                },
+                "scale": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "magnification"
+                        },
+                        "value": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "field_of_view"
+                        },
+                        "axis": {
+                          "enum": [
+                            "horizontal",
+                            "vertical"
+                          ]
+                        },
+                        "extent_mm": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "axis",
+                        "extent_mm"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "full_sensor_center_px": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "applicability": {
+                  "$ref": "#/$defs/applicability"
+                }
+              },
+              "required": [
+                "at_distance",
+                "scale",
+                "full_sensor_center_px",
+                "applicability"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "mode",
+            "framing"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "telecentric"
+            },
+            "magnification": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "working_range_sensor_z_mm": {
+              "$ref": "#/$defs/bounds"
+            },
+            "applicability": {
+              "$ref": "#/$defs/applicability"
+            },
+            "full_sensor_center_px": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "mode",
+            "magnification",
+            "working_range_sensor_z_mm",
+            "full_sensor_center_px"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "centered_prescription"
+            },
+            "elements": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "thin_lens"
+                      },
+                      "focal_length_mm": {
+                        "type": "number",
+                        "not": {
+                          "const": 0
+                        }
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "focal_length_mm"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "axial_gap"
+                      },
+                      "length_mm": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "length_mm"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 100
+            },
+            "aperture_stop": {
+              "type": "object",
+              "properties": {
+                "surface_index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 99
+                },
+                "diameter_mm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": [
+                "surface_index",
+                "diameter_mm"
+              ],
+              "additionalProperties": false
+            },
+            "applicability": {
+              "$ref": "#/$defs/applicability"
+            }
+          },
+          "required": [
+            "mode",
+            "elements",
+            "applicability"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "mount": {
+      "$ref": "#/$defs/mount"
+    },
+    "image_circle": {
+      "type": "object",
+      "properties": {
+        "diameter_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "center_camera_mm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "normal_camera": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "sensor_mapping": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "coplanar"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "affine"
+                },
+                "sensor_origin_camera_mm": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "camera_mm_per_sensor_x_mm": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "camera_mm_per_sensor_y_mm": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "applicability": {
+                  "$ref": "#/$defs/applicability"
+                }
+              },
+              "required": [
+                "kind",
+                "sensor_origin_camera_mm",
+                "camera_mm_per_sensor_x_mm",
+                "camera_mm_per_sensor_y_mm",
+                "applicability"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "applicability": {
+          "$ref": "#/$defs/applicability"
+        }
+      },
+      "required": [
+        "diameter_mm"
+      ],
+      "additionalProperties": false
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "size_mm": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "position_xy_camera_mm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "position_z": {
+          "type": "object",
+          "properties": {
+            "value_mm": {
+              "type": "number"
+            },
+            "reference": {
+              "enum": [
+                "sensor",
+                "front_principal_plane",
+                "front_lens",
+                "front_lens_proxy"
+              ]
+            }
+          },
+          "required": [
+            "value_mm",
+            "reference"
+          ],
+          "additionalProperties": false
+        },
+        "rotation_xyz_rad": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "appearance": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "builtin"
+                },
+                "pattern": {
+                  "enum": [
+                    "checkerboard",
+                    "landmark_grid",
+                    "edge"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "pattern"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "image"
+                },
+                "media_type": {
+                  "enum": [
+                    "image/png",
+                    "image/jpeg"
+                  ]
+                },
+                "data_base64": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 11184812,
+                  "contentEncoding": "base64"
+                }
+              },
+              "required": [
+                "kind",
+                "media_type",
+                "data_base64"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "size_mm",
+        "position_xy_camera_mm",
+        "position_z",
+        "rotation_xyz_rad",
+        "appearance"
+      ],
+      "additionalProperties": false
+    },
+    "exposure": {
+      "type": "object",
+      "properties": {
+        "duration_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "velocity_target_mm_per_s": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "duration_s",
+        "velocity_target_mm_per_s"
+      ],
+      "additionalProperties": false
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "start_target_mm": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "end_target_mm": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "requirements": {
+            "$ref": "#/$defs/requirements"
+          }
+        },
+        "required": [
+          "id",
+          "start_target_mm",
+          "end_target_mm",
+          "requirements"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 64
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "focus_grid_size": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 128
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "minimum_visible_fraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "minimum_visible_and_in_focus_fraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "maximum_defocus_diameter_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "require_image_circle": {
+          "type": "boolean"
+        },
+        "require_working_range": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "focus_grid_size",
+        "require_image_circle",
+        "require_working_range"
+      ],
+      "additionalProperties": false
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "quantity": {
+            "enum": [
+              "lens_shift_x_mm",
+              "lens_shift_y_mm",
+              "lens_tilt_x_rad",
+              "lens_tilt_y_rad",
+              "installed_spacing_mm",
+              "net_axial_change_mm",
+              "target_center_sensor_z_mm"
+            ]
+          },
+          "allowed": {
+            "$ref": "#/$defs/bounds"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "quantity",
+          "allowed",
+          "required"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 64
+    },
+    "provenance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+          },
+          "kind": {
+            "enum": [
+              "measured",
+              "published",
+              "assumed"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "applicable_configuration": {
+            "$ref": "#/$defs/configuration"
+          },
+          "bounds": {
+            "$ref": "#/$defs/bounds"
+          }
+        },
+        "required": [
+          "path",
+          "kind",
+          "source",
+          "applicable_configuration"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 256
+    },
+    "render": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "data_only"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "images"
+            },
+            "native_crop": {
+              "$ref": "#/$defs/crop"
+            },
+            "focus_overlay": {
+              "type": "boolean"
+            },
+            "max_motion_samples": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            }
+          },
+          "required": [
+            "mode",
+            "focus_overlay",
+            "max_motion_samples"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "candidate_configuration",
+    "reference",
+    "camera",
+    "optics",
+    "target",
+    "exposure",
+    "features",
+    "coverage",
+    "provenance",
+    "render"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "configuration": {
+      "type": "object",
+      "properties": {
+        "optical_train_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "focus_setting_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "spacing_setting_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "alignment_setting_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "sensor_configuration_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "optical_train_id",
+        "focus_setting_id",
+        "spacing_setting_id",
+        "alignment_setting_id",
+        "sensor_configuration_id"
+      ],
+      "additionalProperties": false
+    },
+    "applicability": {
+      "type": "object",
+      "properties": {
+        "configuration": {
+          "$ref": "#/$defs/configuration"
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "configuration",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "fixed_quantities": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "camera_pose",
+          "sensor_and_full_readout",
+          "active_crop",
+          "target_pose",
+          "target_motion",
+          "optical_train",
+          "focus_setting",
+          "axial_spacing",
+          "lens_pose",
+          "aperture",
+          "exposure"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 11,
+      "uniqueItems": true
+    },
+    "bounds": {
+      "type": "object",
+      "properties": {
+        "minimum": {
+          "type": "number"
+        },
+        "maximum": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "minimum",
+        "maximum"
+      ],
+      "additionalProperties": false
+    },
+    "crop": {
+      "type": "object",
+      "properties": {
+        "origin_px": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20000
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "size_px": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20000
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "origin_px",
+        "size_px"
+      ],
+      "additionalProperties": false
+    },
+    "requirements": {
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "const": true
+        },
+        "minimum_directional_scale_px_per_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "maximum_defocus_diameter_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maximum_motion_smear_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "image_circle": {
+          "const": true
+        },
+        "working_range": {
+          "const": true
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "mount": {
+      "type": "object",
+      "properties": {
+        "camera_mount": {
+          "enum": [
+            "C",
+            "CS",
+            "other",
+            "unknown"
+          ]
+        },
+        "lens_mount": {
+          "enum": [
+            "C",
+            "CS",
+            "other",
+            "unknown"
+          ]
+        },
+        "installed_spacing_mm": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "camera_mount",
+        "lens_mount"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

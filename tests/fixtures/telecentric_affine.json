@@ -1,0 +1,379 @@
+{
+  "request": {
+    "schema_version": "1.0",
+    "candidate_configuration": {
+      "optical_train_id": "development-telecentric-1",
+      "focus_setting_id": "fixed",
+      "spacing_setting_id": "fixed",
+      "alignment_setting_id": "centered",
+      "sensor_configuration_id": "10x8-upright"
+    },
+    "reference": {
+      "configuration": {
+        "optical_train_id": "development-telecentric-1",
+        "focus_setting_id": "fixed",
+        "spacing_setting_id": "fixed",
+        "alignment_setting_id": "centered",
+        "sensor_configuration_id": "10x8-upright"
+      },
+      "fixed_quantities": [
+        "camera_pose",
+        "optical_train",
+        "axial_spacing"
+      ]
+    },
+    "camera": {
+      "full_size_px": [
+        10,
+        8
+      ],
+      "pixel_pitch_mm": 0.01,
+      "active_crop": {
+        "origin_px": [
+          2,
+          1
+        ],
+        "size_px": [
+          5,
+          6
+        ]
+      }
+    },
+    "optics": {
+      "mode": "telecentric",
+      "magnification": 0.02,
+      "full_sensor_center_px": [
+        4.5,
+        3.5
+      ],
+      "working_range_sensor_z_mm": {
+        "minimum": 8,
+        "maximum": 12
+      },
+      "applicability": {
+        "configuration": {
+          "optical_train_id": "development-telecentric-1",
+          "focus_setting_id": "fixed",
+          "spacing_setting_id": "fixed",
+          "alignment_setting_id": "centered",
+          "sensor_configuration_id": "10x8-upright"
+        },
+        "evidence": "Ideal analytical development fixture."
+      }
+    },
+    "target": {
+      "size_mm": [
+        4,
+        4
+      ],
+      "position_xy_camera_mm": [
+        0,
+        0
+      ],
+      "position_z": {
+        "value_mm": 10,
+        "reference": "sensor"
+      },
+      "rotation_xyz_rad": [
+        0,
+        0,
+        0
+      ],
+      "appearance": {
+        "kind": "builtin",
+        "pattern": "checkerboard"
+      }
+    },
+    "exposure": {
+      "duration_s": 1,
+      "velocity_target_mm_per_s": [
+        1,
+        0
+      ]
+    },
+    "features": [
+      {
+        "id": "moving-clipped",
+        "start_target_mm": [
+          0,
+          0
+        ],
+        "end_target_mm": [
+          0.5,
+          0
+        ],
+        "requirements": {
+          "visibility": true,
+          "minimum_directional_scale_px_per_mm": 2,
+          "maximum_motion_smear_px": 2,
+          "working_range": true
+        }
+      }
+    ],
+    "coverage": {
+      "focus_grid_size": [
+        4,
+        4
+      ],
+      "require_image_circle": false,
+      "require_working_range": true
+    },
+    "provenance": [
+      {
+        "path": "/camera",
+        "kind": "assumed",
+        "source": "Analytical development fixture.",
+        "applicable_configuration": {
+          "optical_train_id": "development-telecentric-1",
+          "focus_setting_id": "fixed",
+          "spacing_setting_id": "fixed",
+          "alignment_setting_id": "centered",
+          "sensor_configuration_id": "10x8-upright"
+        }
+      },
+      {
+        "path": "/optics",
+        "kind": "assumed",
+        "source": "Analytical development fixture.",
+        "applicable_configuration": {
+          "optical_train_id": "development-telecentric-1",
+          "focus_setting_id": "fixed",
+          "spacing_setting_id": "fixed",
+          "alignment_setting_id": "centered",
+          "sensor_configuration_id": "10x8-upright"
+        }
+      },
+      {
+        "path": "/target",
+        "kind": "assumed",
+        "source": "Analytical development fixture.",
+        "applicable_configuration": {
+          "optical_train_id": "development-telecentric-1",
+          "focus_setting_id": "fixed",
+          "spacing_setting_id": "fixed",
+          "alignment_setting_id": "centered",
+          "sensor_configuration_id": "10x8-upright"
+        }
+      },
+      {
+        "path": "/exposure",
+        "kind": "assumed",
+        "source": "Analytical development fixture.",
+        "applicable_configuration": {
+          "optical_train_id": "development-telecentric-1",
+          "focus_setting_id": "fixed",
+          "spacing_setting_id": "fixed",
+          "alignment_setting_id": "centered",
+          "sensor_configuration_id": "10x8-upright"
+        }
+      },
+      {
+        "path": "/features",
+        "kind": "assumed",
+        "source": "Analytical development fixture.",
+        "applicable_configuration": {
+          "optical_train_id": "development-telecentric-1",
+          "focus_setting_id": "fixed",
+          "spacing_setting_id": "fixed",
+          "alignment_setting_id": "centered",
+          "sensor_configuration_id": "10x8-upright"
+        }
+      },
+      {
+        "path": "/coverage",
+        "kind": "assumed",
+        "source": "Analytical development fixture.",
+        "applicable_configuration": {
+          "optical_train_id": "development-telecentric-1",
+          "focus_setting_id": "fixed",
+          "spacing_setting_id": "fixed",
+          "alignment_setting_id": "centered",
+          "sensor_configuration_id": "10x8-upright"
+        }
+      }
+    ],
+    "render": {
+      "mode": "data_only"
+    }
+  },
+  "points": [
+    {
+      "target_mm": [
+        0,
+        0
+      ],
+      "time_s": 0,
+      "full_px": [
+        4.5,
+        3.5
+      ],
+      "active_px": [
+        2.5,
+        2.5
+      ],
+      "margin_px": 2,
+      "range_margin_mm": 2
+    },
+    {
+      "target_mm": [
+        0.25,
+        -0.5
+      ],
+      "time_s": 0.5,
+      "full_px": [
+        6,
+        2.5
+      ],
+      "active_px": [
+        4,
+        1.5
+      ],
+      "margin_px": 0.5,
+      "range_margin_mm": 2
+    },
+    {
+      "target_mm": [
+        0.5,
+        0
+      ],
+      "time_s": 1,
+      "full_px": [
+        7.5,
+        3.5
+      ],
+      "active_px": [
+        5.5,
+        2.5
+      ],
+      "margin_px": -1,
+      "range_margin_mm": 2
+    },
+    {
+      "target_mm": [
+        -1.5,
+        0
+      ],
+      "time_s": 0,
+      "full_px": [
+        1.5,
+        3.5
+      ],
+      "active_px": [
+        -0.5,
+        2.5
+      ],
+      "margin_px": 0,
+      "range_margin_mm": 2
+    },
+    {
+      "target_mm": [
+        3,
+        0
+      ],
+      "time_s": 0,
+      "unavailable": "invalid_mapping"
+    }
+  ],
+  "inverse": [
+    {
+      "full_px": [
+        6,
+        2.5
+      ],
+      "time_s": 0.5,
+      "target_mm": [
+        0.25,
+        -0.5
+      ]
+    },
+    {
+      "full_px": [
+        7.5,
+        3.5
+      ],
+      "time_s": 1,
+      "target_mm": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "full_px": [
+        10,
+        3.5
+      ],
+      "time_s": 0,
+      "unavailable": "invalid_mapping"
+    }
+  ],
+  "domains": [
+    {
+      "start_target_mm": [
+        0,
+        0
+      ],
+      "end_target_mm": [
+        0.5,
+        0
+      ],
+      "exposure_s": [
+        0,
+        1
+      ],
+      "frame_margin_px": -1,
+      "directional_scale_px_per_mm": 2,
+      "range_margin_mm": 2,
+      "smear_px": 2,
+      "frame_witness": {
+        "target_mm": [
+          0.5,
+          0
+        ],
+        "time_s": 1,
+        "value": -1
+      }
+    },
+    {
+      "start_target_mm": [
+        0,
+        0
+      ],
+      "end_target_mm": [
+        0.5,
+        0
+      ],
+      "exposure_s": [
+        0,
+        0
+      ],
+      "frame_margin_px": 1,
+      "directional_scale_px_per_mm": 2,
+      "range_margin_mm": 2,
+      "smear_px": 0
+    },
+    {
+      "start_target_mm": [
+        0,
+        0
+      ],
+      "end_target_mm": [
+        0.5,
+        0
+      ],
+      "exposure_s": [
+        0,
+        1
+      ],
+      "uncertainty": [
+        {
+          "path": "/target/rotation_xyz_rad/2",
+          "bounds": [
+            -0.25,
+            0.25
+          ]
+        }
+      ],
+      "unavailable": "bound_unavailable"
+    }
+  ]
+}

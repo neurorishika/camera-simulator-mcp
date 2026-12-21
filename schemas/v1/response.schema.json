@@ -1,0 +1,3356 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:camera-simulator-mcp:v1:response",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "status": {
+          "const": "ok"
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "enum": [
+                "conventional_physical",
+                "calibrated",
+                "reference_plane",
+                "telecentric",
+                "centered_prescription"
+              ]
+            },
+            "configuration": {
+              "$ref": "#/$defs/configuration"
+            },
+            "reference": {
+              "type": "object",
+              "properties": {
+                "configuration": {
+                  "$ref": "#/$defs/configuration"
+                },
+                "fixed_quantities": {
+                  "$ref": "#/$defs/fixed_quantities"
+                },
+                "mount": {
+                  "$ref": "#/$defs/mount"
+                }
+              },
+              "required": [
+                "configuration",
+                "fixed_quantities"
+              ],
+              "additionalProperties": false
+            },
+            "frames": {
+              "type": "object",
+              "properties": {
+                "camera": {
+                  "const": "physical_sensor_center_x_right_y_down_z_scene"
+                },
+                "image": {
+                  "const": "upright_full_sensor_integer_pixel_centers"
+                },
+                "crop": {
+                  "const": "full_sensor_top_left_pixel_center_offset"
+                },
+                "target": {
+                  "const": "chart_center_u_right_v_down"
+                },
+                "time": {
+                  "const": "seconds_since_exposure_start"
+                }
+              },
+              "required": [
+                "camera",
+                "image",
+                "crop",
+                "target",
+                "time"
+              ],
+              "additionalProperties": false
+            },
+            "units": {
+              "type": "object",
+              "properties": {
+                "length": {
+                  "const": "mm"
+                },
+                "time": {
+                  "const": "s"
+                },
+                "angle": {
+                  "const": "rad"
+                },
+                "image": {
+                  "const": "px"
+                },
+                "directional_scale": {
+                  "const": "px/mm"
+                }
+              },
+              "required": [
+                "length",
+                "time",
+                "angle",
+                "image",
+                "directional_scale"
+              ],
+              "additionalProperties": false
+            },
+            "provenance": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "measured",
+                      "published",
+                      "assumed"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  },
+                  "applicable_configuration": {
+                    "$ref": "#/$defs/configuration"
+                  },
+                  "bounds": {
+                    "$ref": "#/$defs/bounds"
+                  }
+                },
+                "required": [
+                  "path",
+                  "kind",
+                  "source",
+                  "applicable_configuration"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 256
+            },
+            "decision_scope": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "single_configuration"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "uncertainty_box"
+                    },
+                    "parameters": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "bounds": {
+                            "$ref": "#/$defs/bounds"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "bounds"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 1,
+                      "maxItems": 16
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "parameters"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "constraints": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "status": {
+                    "enum": [
+                      "met",
+                      "exceeded",
+                      "unknown"
+                    ]
+                  },
+                  "value": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "state": {
+                            "const": "available"
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "validation": {
+                            "enum": [
+                              "bench_verified",
+                              "unvalidated",
+                              "diagnostic"
+                            ]
+                          },
+                          "provenance_paths": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 512,
+                              "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 256,
+                            "uniqueItems": true
+                          },
+                          "assumption_paths": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 512,
+                              "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 256,
+                            "uniqueItems": true
+                          }
+                        },
+                        "required": [
+                          "state",
+                          "value",
+                          "validation",
+                          "provenance_paths",
+                          "assumption_paths"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "state": {
+                            "const": "unavailable"
+                          },
+                          "reason": {
+                            "$ref": "#/$defs/reason"
+                          }
+                        },
+                        "required": [
+                          "state",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "required",
+                  "status",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 64
+            },
+            "mount": {
+              "type": "object",
+              "properties": {
+                "nominal_thread_match": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "boolean"
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "camera_nominal_flange_mm": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "lens_nominal_flange_requirement_mm": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "installed_spacing_mm": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "actual_nominal_flange_mm": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "registration_error_mm": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "number"
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "reference_registration_error_mm": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "number"
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "applied_axial_change_mm": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "number"
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "nominal_thread_match",
+                "camera_nominal_flange_mm",
+                "lens_nominal_flange_requirement_mm",
+                "installed_spacing_mm",
+                "actual_nominal_flange_mm",
+                "registration_error_mm",
+                "reference_registration_error_mm",
+                "applied_axial_change_mm"
+              ],
+              "additionalProperties": false
+            },
+            "distortion_applied": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "available"
+                    },
+                    "value": {
+                      "type": "boolean"
+                    },
+                    "validation": {
+                      "enum": [
+                        "bench_verified",
+                        "unvalidated",
+                        "diagnostic"
+                      ]
+                    },
+                    "provenance_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    },
+                    "assumption_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "validation",
+                    "provenance_paths",
+                    "assumption_paths"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "reason": {
+                      "$ref": "#/$defs/reason"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "front_lens_proxy_applied": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+              },
+              "minItems": 0,
+              "maxItems": 8,
+              "uniqueItems": true
+            },
+            "field_of_view_at_target_plane_mm": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "available"
+                    },
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "validation": {
+                      "enum": [
+                        "bench_verified",
+                        "unvalidated",
+                        "diagnostic"
+                      ]
+                    },
+                    "provenance_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    },
+                    "assumption_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "validation",
+                    "provenance_paths",
+                    "assumption_paths"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "reason": {
+                      "$ref": "#/$defs/reason"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "active_frame_margins_px": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "available"
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "left": {
+                          "type": "number"
+                        },
+                        "right": {
+                          "type": "number"
+                        },
+                        "top": {
+                          "type": "number"
+                        },
+                        "bottom": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "validation": {
+                      "enum": [
+                        "bench_verified",
+                        "unvalidated",
+                        "diagnostic"
+                      ]
+                    },
+                    "provenance_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    },
+                    "assumption_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "validation",
+                    "provenance_paths",
+                    "assumption_paths"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "reason": {
+                      "$ref": "#/$defs/reason"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "whole_active_sensor_image_circle": {
+              "type": "object",
+              "properties": {
+                "minimum_margin_mm": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "number"
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "decision": {
+                  "$ref": "#/$defs/decision"
+                }
+              },
+              "required": [
+                "minimum_margin_mm",
+                "decision"
+              ],
+              "additionalProperties": false
+            },
+            "best_focus_plane": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "available"
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "normal_camera": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 3,
+                          "maxItems": 3
+                        },
+                        "offset_mm": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "normal_camera",
+                        "offset_mm"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "validation": {
+                      "enum": [
+                        "bench_verified",
+                        "unvalidated",
+                        "diagnostic"
+                      ]
+                    },
+                    "provenance_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    },
+                    "assumption_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "validation",
+                    "provenance_paths",
+                    "assumption_paths"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "reason": {
+                      "$ref": "#/$defs/reason"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "best_focus_target_intersection": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "available"
+                    },
+                    "value": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "none"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "coincident"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "point"
+                            },
+                            "target_mm": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "target_mm"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "segment"
+                            },
+                            "start_target_mm": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "end_target_mm": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "start_target_mm",
+                            "end_target_mm"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "validation": {
+                      "enum": [
+                        "bench_verified",
+                        "unvalidated",
+                        "diagnostic"
+                      ]
+                    },
+                    "provenance_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    },
+                    "assumption_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "validation",
+                    "provenance_paths",
+                    "assumption_paths"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "reason": {
+                      "$ref": "#/$defs/reason"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "focus_grid": {
+              "type": "object",
+              "properties": {
+                "size": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "time_s": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "ordering": {
+                  "const": "row_major_from_negative_v_then_negative_u"
+                },
+                "weighting": {
+                  "const": "equal_area_target_cell_centers"
+                },
+                "samples": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "target_mm": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "time_s": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "pixel_full": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "state": {
+                                "const": "available"
+                              },
+                              "value": {
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                },
+                                "minItems": 2,
+                                "maxItems": 2
+                              },
+                              "validation": {
+                                "enum": [
+                                  "bench_verified",
+                                  "unvalidated",
+                                  "diagnostic"
+                                ]
+                              },
+                              "provenance_paths": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                                },
+                                "minItems": 0,
+                                "maxItems": 256,
+                                "uniqueItems": true
+                              },
+                              "assumption_paths": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                                },
+                                "minItems": 0,
+                                "maxItems": 256,
+                                "uniqueItems": true
+                              }
+                            },
+                            "required": [
+                              "state",
+                              "value",
+                              "validation",
+                              "provenance_paths",
+                              "assumption_paths"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "state": {
+                                "const": "unavailable"
+                              },
+                              "reason": {
+                                "$ref": "#/$defs/reason"
+                              }
+                            },
+                            "required": [
+                              "state",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "pixel_active": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "state": {
+                                "const": "available"
+                              },
+                              "value": {
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                },
+                                "minItems": 2,
+                                "maxItems": 2
+                              },
+                              "validation": {
+                                "enum": [
+                                  "bench_verified",
+                                  "unvalidated",
+                                  "diagnostic"
+                                ]
+                              },
+                              "provenance_paths": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                                },
+                                "minItems": 0,
+                                "maxItems": 256,
+                                "uniqueItems": true
+                              },
+                              "assumption_paths": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                                },
+                                "minItems": 0,
+                                "maxItems": 256,
+                                "uniqueItems": true
+                              }
+                            },
+                            "required": [
+                              "state",
+                              "value",
+                              "validation",
+                              "provenance_paths",
+                              "assumption_paths"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "state": {
+                                "const": "unavailable"
+                              },
+                              "reason": {
+                                "$ref": "#/$defs/reason"
+                              }
+                            },
+                            "required": [
+                              "state",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "visibility": {
+                        "$ref": "#/$defs/decision"
+                      },
+                      "defocus_diameter_px": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "state": {
+                                "const": "available"
+                              },
+                              "value": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "validation": {
+                                "enum": [
+                                  "bench_verified",
+                                  "unvalidated",
+                                  "diagnostic"
+                                ]
+                              },
+                              "provenance_paths": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                                },
+                                "minItems": 0,
+                                "maxItems": 256,
+                                "uniqueItems": true
+                              },
+                              "assumption_paths": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                                },
+                                "minItems": 0,
+                                "maxItems": 256,
+                                "uniqueItems": true
+                              }
+                            },
+                            "required": [
+                              "state",
+                              "value",
+                              "validation",
+                              "provenance_paths",
+                              "assumption_paths"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "state": {
+                                "const": "unavailable"
+                              },
+                              "reason": {
+                                "$ref": "#/$defs/reason"
+                              }
+                            },
+                            "required": [
+                              "state",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "target_mm",
+                      "time_s",
+                      "pixel_full",
+                      "pixel_active",
+                      "visibility",
+                      "defocus_diameter_px"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 0,
+                  "maxItems": 16384
+                },
+                "coverage_limits_evaluated": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "active_frame",
+                      "image_circle",
+                      "working_range",
+                      "focus"
+                    ]
+                  },
+                  "minItems": 0,
+                  "maxItems": 4,
+                  "uniqueItems": true
+                },
+                "visible_fraction_whole_target": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "visible_and_in_focus_fraction_whole_target": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "in_focus_fraction_of_visible": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "size",
+                "time_s",
+                "ordering",
+                "weighting",
+                "samples",
+                "coverage_limits_evaluated",
+                "visible_fraction_whole_target",
+                "visible_and_in_focus_fraction_whole_target",
+                "in_focus_fraction_of_visible"
+              ],
+              "additionalProperties": false
+            },
+            "whole_target_visible_fraction_bounds": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "available"
+                    },
+                    "value": {
+                      "$ref": "#/$defs/bounds"
+                    },
+                    "validation": {
+                      "enum": [
+                        "bench_verified",
+                        "unvalidated",
+                        "diagnostic"
+                      ]
+                    },
+                    "provenance_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    },
+                    "assumption_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "validation",
+                    "provenance_paths",
+                    "assumption_paths"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "reason": {
+                      "$ref": "#/$defs/reason"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "whole_target_visible_and_in_focus_fraction_bounds": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "available"
+                    },
+                    "value": {
+                      "$ref": "#/$defs/bounds"
+                    },
+                    "validation": {
+                      "enum": [
+                        "bench_verified",
+                        "unvalidated",
+                        "diagnostic"
+                      ]
+                    },
+                    "provenance_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    },
+                    "assumption_paths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 256,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "validation",
+                    "provenance_paths",
+                    "assumption_paths"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "reason": {
+                      "$ref": "#/$defs/reason"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "whole_target_visibility_decision": {
+              "$ref": "#/$defs/decision"
+            },
+            "whole_target_focus_decision": {
+              "$ref": "#/$defs/decision"
+            },
+            "features": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "requirements": {
+                    "$ref": "#/$defs/requirements"
+                  },
+                  "coverage": {
+                    "type": "object",
+                    "properties": {
+                      "active_frame_margin_px": {
+                        "$ref": "#/$defs/minimum"
+                      },
+                      "image_circle_margin_mm": {
+                        "$ref": "#/$defs/minimum"
+                      },
+                      "working_range_margin_mm": {
+                        "$ref": "#/$defs/minimum"
+                      },
+                      "decision": {
+                        "$ref": "#/$defs/decision"
+                      }
+                    },
+                    "required": [
+                      "active_frame_margin_px",
+                      "image_circle_margin_mm",
+                      "working_range_margin_mm",
+                      "decision"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minimum_directional_scale_px_per_mm": {
+                    "$ref": "#/$defs/minimum"
+                  },
+                  "maximum_defocus_diameter_px": {
+                    "$ref": "#/$defs/maximum"
+                  },
+                  "maximum_motion_smear_px": {
+                    "$ref": "#/$defs/maximum"
+                  },
+                  "minimum_directional_scale_decision": {
+                    "$ref": "#/$defs/decision"
+                  },
+                  "maximum_defocus_decision": {
+                    "$ref": "#/$defs/decision"
+                  },
+                  "maximum_motion_smear_decision": {
+                    "$ref": "#/$defs/decision"
+                  },
+                  "joint_decision": {
+                    "$ref": "#/$defs/decision"
+                  },
+                  "counterexamples": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "metric"
+                            },
+                            "metric": {
+                              "enum": [
+                                "active_frame_margin_px",
+                                "image_circle_margin_mm",
+                                "working_range_margin_mm",
+                                "minimum_directional_scale_px_per_mm",
+                                "maximum_defocus_diameter_px"
+                              ]
+                            },
+                            "witness": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/$defs/witness"
+                                },
+                                {
+                                  "required": [
+                                    "enclosure"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "metric",
+                            "witness"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "metric"
+                            },
+                            "metric": {
+                              "const": "maximum_motion_smear_px"
+                            },
+                            "witness": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/$defs/witness"
+                                },
+                                {
+                                  "required": [
+                                    "enclosure",
+                                    "other_time_s"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "metric",
+                            "witness"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "invalid_mapping"
+                            },
+                            "target_mm": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "time_s": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "reason": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
+                            },
+                            "parameters": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 512,
+                                    "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "path",
+                                  "value"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "minItems": 0,
+                              "maxItems": 16
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "target_mm",
+                            "time_s",
+                            "reason",
+                            "parameters"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "minItems": 0,
+                    "maxItems": 256
+                  }
+                },
+                "required": [
+                  "id",
+                  "requirements",
+                  "coverage",
+                  "minimum_directional_scale_px_per_mm",
+                  "maximum_defocus_diameter_px",
+                  "maximum_motion_smear_px",
+                  "minimum_directional_scale_decision",
+                  "maximum_defocus_decision",
+                  "maximum_motion_smear_decision",
+                  "joint_decision",
+                  "counterexamples"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 64
+            },
+            "assembly_decision": {
+              "$ref": "#/$defs/decision"
+            },
+            "render": {
+              "type": "object",
+              "properties": {
+                "active_frame_png": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "object",
+                          "properties": {
+                            "size_px": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 20000
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "origin_full_px": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20000
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "media_type": {
+                              "const": "image/png"
+                            },
+                            "content_id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "motion_sample_count": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 32
+                            }
+                          },
+                          "required": [
+                            "size_px",
+                            "origin_full_px",
+                            "media_type",
+                            "content_id",
+                            "motion_sample_count"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "native_crop_png": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "object",
+                          "properties": {
+                            "size_px": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 20000
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "origin_full_px": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20000
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "media_type": {
+                              "const": "image/png"
+                            },
+                            "content_id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "motion_sample_count": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 32
+                            }
+                          },
+                          "required": [
+                            "size_px",
+                            "origin_full_px",
+                            "media_type",
+                            "content_id",
+                            "motion_sample_count"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "focus_overlay_png": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "available"
+                        },
+                        "value": {
+                          "type": "object",
+                          "properties": {
+                            "size_px": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 20000
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "origin_full_px": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20000
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "media_type": {
+                              "const": "image/png"
+                            },
+                            "content_id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "focus_grid_time_s": {
+                              "const": 0
+                            }
+                          },
+                          "required": [
+                            "size_px",
+                            "origin_full_px",
+                            "media_type",
+                            "content_id",
+                            "focus_grid_time_s"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "validation": {
+                          "enum": [
+                            "bench_verified",
+                            "unvalidated",
+                            "diagnostic"
+                          ]
+                        },
+                        "provenance_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        },
+                        "assumption_paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                          },
+                          "minItems": 0,
+                          "maxItems": 256,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value",
+                        "validation",
+                        "provenance_paths",
+                        "assumption_paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unavailable"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/reason"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "active_frame_png",
+                "native_crop_png",
+                "focus_overlay_png"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "model",
+            "configuration",
+            "reference",
+            "frames",
+            "units",
+            "provenance",
+            "decision_scope",
+            "constraints",
+            "mount",
+            "distortion_applied",
+            "front_lens_proxy_applied",
+            "field_of_view_at_target_plane_mm",
+            "active_frame_margins_px",
+            "whole_active_sensor_image_circle",
+            "best_focus_plane",
+            "best_focus_target_intersection",
+            "focus_grid",
+            "whole_target_visible_fraction_bounds",
+            "whole_target_visible_and_in_focus_fraction_bounds",
+            "whole_target_visibility_decision",
+            "whole_target_focus_decision",
+            "features",
+            "assembly_decision",
+            "render"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "status": {
+          "const": "error"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "oneOf": [
+                  {
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                  }
+                ]
+              },
+              "code": {
+                "enum": [
+                  "schema_violation",
+                  "non_finite_number",
+                  "duplicate_key",
+                  "inconsistent_input",
+                  "out_of_bounds",
+                  "invalid_reference",
+                  "unsupported_combination",
+                  "limit_reached",
+                  "invalid_image",
+                  "invalid_units"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              }
+            },
+            "required": [
+              "path",
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 256
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "errors"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "configuration": {
+      "type": "object",
+      "properties": {
+        "optical_train_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "focus_setting_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "spacing_setting_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "alignment_setting_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "sensor_configuration_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "optical_train_id",
+        "focus_setting_id",
+        "spacing_setting_id",
+        "alignment_setting_id",
+        "sensor_configuration_id"
+      ],
+      "additionalProperties": false
+    },
+    "fixed_quantities": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "camera_pose",
+          "sensor_and_full_readout",
+          "active_crop",
+          "target_pose",
+          "target_motion",
+          "optical_train",
+          "focus_setting",
+          "axial_spacing",
+          "lens_pose",
+          "aperture",
+          "exposure"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 11,
+      "uniqueItems": true
+    },
+    "bounds": {
+      "type": "object",
+      "properties": {
+        "minimum": {
+          "type": "number"
+        },
+        "maximum": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "minimum",
+        "maximum"
+      ],
+      "additionalProperties": false
+    },
+    "requirements": {
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "const": true
+        },
+        "minimum_directional_scale_px_per_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "maximum_defocus_diameter_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maximum_motion_smear_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "image_circle": {
+          "const": true
+        },
+        "working_range": {
+          "const": true
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "reason_code": {
+      "enum": [
+        "missing_input",
+        "not_applicable",
+        "configuration_unverified",
+        "configuration_mismatch",
+        "unsupported_combination",
+        "capability_disabled",
+        "invalid_mapping",
+        "limit_reached",
+        "bound_unavailable",
+        "counterexample",
+        "joint_feasibility_unproven",
+        "required_constraint_exceeded",
+        "required_constraint_unknown",
+        "outside_verified_envelope",
+        "tolerance_not_supplied",
+        "no_visible_target",
+        "missing_reference_baseline"
+      ]
+    },
+    "reason": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/reason_code"
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "code",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "witness": {
+      "type": "object",
+      "properties": {
+        "target_mm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "time_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "other_time_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "enclosure": {
+          "$ref": "#/$defs/bounds"
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+              },
+              "value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "path",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "target_mm",
+        "time_s",
+        "parameters",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "decision": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "pass"
+            },
+            "basis": {
+              "const": "conservative_proof"
+            }
+          },
+          "required": [
+            "state",
+            "basis"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "fail"
+            },
+            "basis": {
+              "const": "conservative_proof"
+            },
+            "reason": {
+              "$ref": "#/$defs/reason"
+            }
+          },
+          "required": [
+            "state",
+            "basis",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "indeterminate"
+            },
+            "reason": {
+              "$ref": "#/$defs/reason"
+            }
+          },
+          "required": [
+            "state",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "unavailable"
+            },
+            "reason": {
+              "$ref": "#/$defs/reason"
+            }
+          },
+          "required": [
+            "state",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "minimum": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "bounded"
+            },
+            "extremum_interval": {
+              "$ref": "#/$defs/bounds"
+            },
+            "samples": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/witness"
+              },
+              "minItems": 0,
+              "maxItems": 512
+            },
+            "validation": {
+              "enum": [
+                "bench_verified",
+                "unvalidated",
+                "diagnostic"
+              ]
+            },
+            "provenance_paths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+              },
+              "minItems": 0,
+              "maxItems": 256,
+              "uniqueItems": true
+            },
+            "assumption_paths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+              },
+              "minItems": 0,
+              "maxItems": 256,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "extremum_interval",
+            "samples",
+            "validation",
+            "provenance_paths",
+            "assumption_paths"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "sampled"
+            },
+            "samples": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/witness"
+              },
+              "minItems": 1,
+              "maxItems": 512
+            },
+            "validation": {
+              "enum": [
+                "bench_verified",
+                "unvalidated",
+                "diagnostic"
+              ]
+            },
+            "reason": {
+              "$ref": "#/$defs/reason"
+            },
+            "provenance_paths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+              },
+              "minItems": 0,
+              "maxItems": 256,
+              "uniqueItems": true
+            },
+            "assumption_paths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+              },
+              "minItems": 0,
+              "maxItems": 256,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "samples",
+            "validation",
+            "reason",
+            "provenance_paths",
+            "assumption_paths"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "unavailable"
+            },
+            "reason": {
+              "$ref": "#/$defs/reason"
+            }
+          },
+          "required": [
+            "state",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "maximum": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "bounded"
+            },
+            "extremum_interval": {
+              "$ref": "#/$defs/bounds"
+            },
+            "samples": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/witness"
+              },
+              "minItems": 0,
+              "maxItems": 512
+            },
+            "validation": {
+              "enum": [
+                "bench_verified",
+                "unvalidated",
+                "diagnostic"
+              ]
+            },
+            "provenance_paths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+              },
+              "minItems": 0,
+              "maxItems": 256,
+              "uniqueItems": true
+            },
+            "assumption_paths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+              },
+              "minItems": 0,
+              "maxItems": 256,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "extremum_interval",
+            "samples",
+            "validation",
+            "provenance_paths",
+            "assumption_paths"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "sampled"
+            },
+            "samples": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/witness"
+              },
+              "minItems": 1,
+              "maxItems": 512
+            },
+            "validation": {
+              "enum": [
+                "bench_verified",
+                "unvalidated",
+                "diagnostic"
+              ]
+            },
+            "reason": {
+              "$ref": "#/$defs/reason"
+            },
+            "provenance_paths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+              },
+              "minItems": 0,
+              "maxItems": 256,
+              "uniqueItems": true
+            },
+            "assumption_paths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+              },
+              "minItems": 0,
+              "maxItems": 256,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "samples",
+            "validation",
+            "reason",
+            "provenance_paths",
+            "assumption_paths"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "unavailable"
+            },
+            "reason": {
+              "$ref": "#/$defs/reason"
+            }
+          },
+          "required": [
+            "state",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "mount": {
+      "type": "object",
+      "properties": {
+        "camera_mount": {
+          "enum": [
+            "C",
+            "CS",
+            "other",
+            "unknown"
+          ]
+        },
+        "lens_mount": {
+          "enum": [
+            "C",
+            "CS",
+            "other",
+            "unknown"
+          ]
+        },
+        "installed_spacing_mm": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "camera_mount",
+        "lens_mount"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
