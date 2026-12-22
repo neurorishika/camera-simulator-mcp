@@ -1,6 +1,6 @@
 # Camera simulator release evidence
 
-Status as of December 21, 2026. The reviewed implementation is integrated on `main`. Release is on hold pending the bench, intended-host, and blinded benchmark evidence below.
+The reviewed implementation is integrated on `main`. Release is on hold pending physical bench evidence, completion of verification in Codex Desktop and Claude Code, and the blinded benchmark.
 
 ## Gate A · Contract freeze
 
@@ -22,7 +22,7 @@ Reproduce the approved baseline using `python -m unittest discover -v` with `jso
 | --- | --- | --- |
 | 1. Geometry and registration | Set 1 independent review plus production parity | Independent Set 1 passed geometry `1030d8e`. All 30 tests passed with warnings as errors. Geometry is merged. |
 | 2. Distortion, visibility and motion | Sets 2 and 3, including interior and temporal clipping, extrema, and preview alignment | Set 2 passed at metrics `d81a7e4`. Production fixture commit `5461bf5` retained the clipping and parity regressions. Set 3 passed at renderer `cae357f` with integration `734fbff`. |
-| 3. Validity and repeatability | Sets 2 and 3 plus intended-host verification | Sets 2 and 3 passed. The integrated suite plus the numeric overflow follow-up passed 83 tests with warnings treated as errors. Local SDK stdio succeeded on current and legacy protocol revisions. The installed wheel returned identical measurements in both render modes and a pixel-exact native crop. Intended-host verification remains open. |
+| 3. Validity and repeatability | Sets 2 and 3 plus intended-host verification | Sets 2 and 3 passed. The integrated suite plus the numeric overflow follow-up passed 83 tests with warnings treated as errors. Local SDK stdio succeeded on both protocol revisions. The installed wheel and Codex app server returned identical measurements in both render modes and a pixel-exact native crop. Codex Desktop display and Claude Code tool results remain open. |
 | 4. Bench validity | Signed tolerance and proxy preregistration, measured envelope, independent bench sign-off | [Draft protocol](validation-protocol.md). Bench owner, physical rig and applicable tolerance values are pending. |
 | 5. Agent value | Locked blinded cases, matched benchmark runs, independent scoring and Set 4 | Pending. Neither arm has run. |
 
@@ -60,6 +60,21 @@ Astra independently tested a scratch composition with metrics `d81a7e4`, rendere
 | An 8×8 gray PNG with truncated terminal CRC or a corrupt terminal CRC byte | Field-specific invalid image error. | Medium. Both inputs decoded. | Verified rejection of both cases and PNG trailing bytes in image mode, with unchanged data-only decisions. |
 | Finite pixel pitch of 1e308 mm | Unrepresentable peripheral inverse and field of view return unavailable. Representable central projection remains usable. | Low. Inverse divide emitted an overflow warning. | Geometry `c7efeb3` handles the inverse explicitly. Independent retest passed with warnings as errors, verified strict JSON and data-only parity, and isolated the expected central pixel in a shifted raster. |
 
+## Intended MCP hosts · Gate open
+
+Tested simulator revision `24841da` on macOS 27.0.1 (26A434), with Python 3.13.13 and MCP SDK 2.4.0. Both hosts used a temporary local stdio registration of `python -m camera_simulator_mcp.server` with the simulator checkout on `PYTHONPATH`.
+
+| Intended host | Verified | Remaining check |
+| --- | --- | --- |
+| Codex Desktop 26.1215.61830, bundled app server 0.179.0 | An isolated process launched from the Desktop bundle discovered one tool and returned schema-valid v1.0 structured content, the active-frame PNG, and the native crop. Data-only measurements matched and the data result contained no image blocks. An intervening call with a different target distance changed the result. The repeated image result matched exactly. Invalid pixel pitch returned an error at `/camera/pixel_pitch_mm`. | Display in the running Desktop chat remains unobserved. The default live app-server proxy socket was absent, so the check used a separate app-server process and inspected its client-facing result. |
+| Claude Code 2.1.355 | A session-scoped `--strict-mcp-config` registration connected and the initialization event listed `mcp__camera_simulator__simulate_assembly`. | The host returned `Not logged in · Please run /login` before invoking the tool. Structured content, preview, and crop presentation remain unverified. |
+
+The Codex app-server check used `initialize`, an ephemeral `thread/start`, `mcpServerStatus/list`, and `mcpServer/tool/call`. It used the request in [telecentric_affine.json](../tests/fixtures/telecentric_affine.json), once with `render.mode=data_only` and once with the [README image options](../README.md#render-the-active-frame-and-a-native-crop). The 5 × 6 px frame had full-sensor origin (2, 1). The 3 × 2 px crop had full-sensor origin (3, 3) and equaled preview rectangle `(1, 2, 4, 4)` pixel for pixel. The returned PNGs had SHA-256 digests `0f03d3502b71df423a324f08bebf288ffc4b7b314ffae6930b0e03431b937373` for the frame and `fa7b86b824fafd60b0bbbae3334a5d20676fc294a4eb98205d60239dc5fbedec` for the crop.
+
+To close the gate, run both fixture calls in the live Codex Desktop chat and in a signed-in Claude Code session. Capture the host-visible structured result and both images, and compare the original PNG pixels with the fixture above. The bundled app-server result establishes what reaches its client interface. Claude Code discovery establishes registration and tool availability.
+
 ## Set 4 · Bench evidence and agent value
 
 An independent Astra readiness review held preregistration until the physical rig and error references are known. The owner revised the [protocol](validation-protocol.md) to separate numerical agreement from conservative decision clearance, qualify the focus measurement independently on held-out settings, and freeze a reproducible scoring and labels procedure before either arm. Bench ownership, real inputs and limits, signed tolerances and qualification, sealed labels, matched arms and Set 4 sign-off remain open. No acceptance capture or benchmark arm has run.
+
+The [approved release spec](https://chatgpt.com/space/page_1e5cc0738334819184b00cd1a8bbbb32) requires physical measurement evidence for the operating envelope and bench-derived labels for the matched benchmark. Use qualified, independently recorded captures that meet the frozen protocol where available. Otherwise, acquire new captures after preregistration. If evidence supports only focus ordering, quantitative threshold decisions remain disabled for those configurations.
