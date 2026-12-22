@@ -151,6 +151,16 @@ def _schema_issues(error: ValidationError):
             for key in issue.instance:
                 if key not in properties:
                     yield InputIssue(_path((*parts, key)), "schema_violation", "Unknown field for this mode or object.")
+        elif issue.validator == "oneOf" and isinstance(issue.instance, dict) and (
+            tag := next(
+                (key for key in ("mode", "kind") if all(
+                    "const" in branch.get("properties", {}).get(key, {})
+                    for branch in issue.validator_value
+                )), None,
+            )
+        ):
+            choices = ", ".join(repr(branch["properties"][tag]["const"]) for branch in issue.validator_value)
+            yield InputIssue(_path((*parts, tag)), "schema_violation", f"Choose one of: {choices}.")
         else:
             constraint = issue.validator
             message = "Value does not satisfy the request schema."
@@ -160,7 +170,8 @@ def _schema_issues(error: ValidationError):
             elif constraint == "const":
                 message = f"Expected {issue.validator_value!r}."
             elif constraint == "enum":
-                message = "Choose a supported value from the request schema."
+                choices = ", ".join(repr(choice) for choice in issue.validator_value)
+                message = f"Choose one of: {choices}."
             elif constraint == "type":
                 message = f"Expected JSON type {issue.validator_value}."
             yield InputIssue(_path(parts), "schema_violation", message)

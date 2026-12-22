@@ -20,6 +20,57 @@ from .validation import MAX_REQUEST_BYTES, InputIssue, InvalidRequest, load_json
 TOOL_NAME = "simulate_assembly"
 TRANSPORT_LIMIT = MAX_REQUEST_BYTES + 64 * 1024
 
+TOOL_DESCRIPTION = (
+    "Simulate one camera, lens, and target configuration. Call once per lens or setting to compare. "
+    "Translate plain-language inputs into the schema yourself. Configuration IDs are labels you assign, "
+    "not values to ask the user for. Ask for missing physical inputs or permission to make an explicit "
+    "approximation. With consent, encode a front-of-lens distance as reference='front_lens_proxy' "
+    "wherever that distance is used. For an unchanged assembly, reuse the candidate IDs in reference.configuration. "
+    "Include optics.anchor.applicability for a conventional lens, even for a nominal estimate. "
+    "Use render.mode='data_only' for numbers or 'images' for PNGs, and target.appearance="
+    "{'kind':'builtin','pattern':'checkerboard'} for a synthetic chart. Include provenance for every "
+    "input group used, including /exposure for a static case. The server instructions "
+    "give the exact nested fields for a conventional lens, provenance, and feature measurements."
+)
+
+SERVER_INSTRUCTIONS = """Use simulate_assembly for one configuration at a time. Convert units to mm,
+seconds, and radians. Ask only for missing physical inputs. Assign stable string labels for
+optical_train_id, focus_setting_id, spacing_setting_id, alignment_setting_id, and sensor_configuration_id
+in candidate_configuration. Copy all five into reference.configuration for an unchanged assembly.
+Use only supported fixed_quantities, e.g. ["camera_pose","sensor_and_full_readout","target_pose"].
+
+For a centered conventional lens at a known focus, use this optics shape:
+{"mode":"conventional_physical","anchor":{"kind":"nominal","effective_focal_length_mm":16,
+"focus_distance":{"value_mm":250,"reference":"front_principal_plane"}},"spacing":{"kind":"unchanged"},
+"lens_pose":{"shift_xy_mm":[0,0],"tilt_xy_rad":[0,0],"pivot":"effective_principal_point"}}.
+Those example numbers are placeholders. Set optics.anchor.applicability to
+{"configuration": reference.configuration, "evidence": "..."} using a full copy of the reference IDs
+and a short description of the supplied lens and focus facts or user-approved assumptions. This
+object is required for optical results even with anchor.kind="nominal". An assumption is not a measurement.
+Supply the actual focus distance with its reference or an
+applicable rear_principal_distance_mm. Distance to the target is not automatically the focus setting.
+When a user agrees to approximate a front-of-lens distance as a principal-plane distance, send
+reference:"front_lens_proxy" in both target.position_z and optics.anchor.focus_distance if the
+same approximation applies to both; never relabel the measurement front_principal_plane.
+Record the approximation as assumed and disclose it.
+Add f_number only when known. A known measured field of view or magnification at the target plane
+can use reference_plane instead. Do not infer a focus setting from focal length alone.
+
+Use target.position_z={"value_mm":...,"reference":...}, a centered XY position and zero rotation only
+when appropriate, and appearance={"kind":"builtin","pattern":"checkerboard"} for a synthetic chart.
+Feature endpoints are in mm relative to the target center. Each feature needs id, start_target_mm,
+end_target_mm and requirements (e.g. {"visibility":true}). For a stationary target use exposure
+{"duration_s":0,"velocity_target_mm_per_s":[0,0]} when no timed exposure was specified.
+Coverage needs focus_grid_size (e.g. [4,4]), require_image_circle and require_working_range.
+Request {"mode":"data_only"} or {"mode":"images","max_motion_samples":4,"focus_overlay":false}.
+
+Before calling, include provenance for /camera, /optics, /target, /exposure and /coverage, plus
+/features when nonempty and any other supplied physical input groups. Include /exposure even if
+duration and velocity are zero and /coverage even for a default grid.
+Each record has path, kind (measured, published, or assumed), source, and applicable_configuration
+with all five IDs. Keep assumed inputs explicit. Keep calibrated evidence tied to the configuration
+it actually describes. Surface unknown or indeterminate results without replacing them with guesses."""
+
 
 def _marked_line(message: dict, issue: InputIssue, key: str) -> str:
     message["params"]["arguments"] = {key: issue.as_dict()}
@@ -108,7 +159,7 @@ def _transport_issue(arguments: dict, key: str | None) -> InputIssue | None:
 def build_server(*, preflight_key: str | None = None) -> Server:
     tool = types.Tool(
         name=TOOL_NAME,
-        description="Model one machine-vision assembly and return measurements and optional simulated PNGs.",
+        description=TOOL_DESCRIPTION,
         input_schema=load_schema("request"),
         output_schema=load_schema("response"),
         annotations=types.ToolAnnotations(read_only_hint=True, destructive_hint=False,
@@ -142,7 +193,10 @@ def build_server(*, preflight_key: str | None = None) -> Server:
 
     # The handler owns validation so malformed tool arguments receive the same
     # field-specific structured content over stdio and the direct Python API.
-    return Server("camera-simulator-mcp", version=VERSION, on_list_tools=list_tools, on_call_tool=call_tool)
+    return Server(
+        "camera-simulator-mcp", version=VERSION, instructions=SERVER_INSTRUCTIONS,
+        on_list_tools=list_tools, on_call_tool=call_tool,
+    )
 
 
 async def _run_stdio() -> None:

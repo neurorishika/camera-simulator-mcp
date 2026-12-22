@@ -71,6 +71,24 @@ class RequestIntegrationTest(unittest.TestCase):
         self.assertIn((path, code), errors)
         self.assertEqual(result.images, ())
 
+    def test_request_errors_list_valid_selectors_for_agent_recovery(self):
+        request = assembly_request()
+        request["reference"]["fixed_quantities"] = ["camera_position"]
+        request["optics"]["mode"] = "thin_lens"
+        request["target"]["appearance"] = {}
+        request["render"] = {"mode": "preview"}
+        errors = {
+            item["path"]: item["message"]
+            for item in simulate_assembly(request).structured["errors"]
+        }
+        for path, valid_value in (
+            ("/reference/fixed_quantities/0", "camera_pose"),
+            ("/optics/mode", "conventional_physical"),
+            ("/target/appearance/kind", "builtin"),
+            ("/render/mode", "images"),
+        ):
+            self.assertIn(valid_value, errors[path])
+
     def test_duplicate_json_keys_and_nonfinite_values(self):
         request = json.dumps(assembly_request())
         duplicate = request.replace('"pixel_pitch_mm": 0.01', '"pixel_pitch_mm": 0.01, "pixel_pitch_mm": 0.02')
