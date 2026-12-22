@@ -73,6 +73,8 @@ The Codex app-server check used `initialize`, an ephemeral `thread/start`, `mcpS
 
 Claude Code was exercised after sign-in using `claude --print --strict-mcp-config --mcp-config <session-config> --no-session-persistence --output-format stream-json --verbose`, with only the simulator MCP tool allowed. The transcript exposed the data-only result as JSON text. For the image call it exposed two inline image blocks and a JSON text block. Checks used the host's raw tool results, including the decoded image blocks.
 
+The first live Desktop attempt never reached the tool. Desktop's startup logs showed that the Arguments field saved `-m camera_simulator_mcp.server` as one argument. Python tried to import a module whose name began with a space and exited before MCP initialization. The shared Codex registration now points to the installed `.venv/bin/camera-simulator-mcp` executable with zero arguments and no environment override. The bundled app server independently discovered the tool and passed both fixture calls with that launcher. Live chat display is still pending.
+
 To close the gate, run both fixture calls in a live Codex Desktop chat and capture the expanded tool results. Confirm the structured output and both images are visible in the chat. The app-server check establishes delivery and exact pixel values at the client interface.
 
 ## Set 4 · Bench evidence and agent value
