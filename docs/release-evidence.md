@@ -1,6 +1,6 @@
 # Camera simulator release evidence
 
-The reviewed implementation is integrated on `main`. Release is on hold pending physical bench evidence, completion of verification in Codex Desktop and Claude Code, and the blinded benchmark.
+The reviewed implementation is integrated on `main`. Release is on hold pending physical bench evidence, the live Codex Desktop display check, and the blinded benchmark. Claude Code host verification passed.
 
 ## Gate A · Contract freeze
 
@@ -22,7 +22,7 @@ Reproduce the approved baseline using `python -m unittest discover -v` with `jso
 | --- | --- | --- |
 | 1. Geometry and registration | Set 1 independent review plus production parity | Independent Set 1 passed geometry `1030d8e`. All 30 tests passed with warnings as errors. Geometry is merged. |
 | 2. Distortion, visibility and motion | Sets 2 and 3, including interior and temporal clipping, extrema, and preview alignment | Set 2 passed at metrics `d81a7e4`. Production fixture commit `5461bf5` retained the clipping and parity regressions. Set 3 passed at renderer `cae357f` with integration `734fbff`. |
-| 3. Validity and repeatability | Sets 2 and 3 plus intended-host verification | Sets 2 and 3 passed. The integrated suite plus the numeric overflow follow-up passed 83 tests with warnings treated as errors. Local SDK stdio succeeded on both protocol revisions. The installed wheel and Codex app server returned identical measurements in both render modes and a pixel-exact native crop. Codex Desktop display and Claude Code tool results remain open. |
+| 3. Validity and repeatability | Sets 2 and 3 plus intended-host verification | Sets 2 and 3 passed. The integrated suite plus the numeric overflow follow-up passed 83 tests with warnings treated as errors. Local SDK stdio passed on both protocol revisions. The installed wheel, Codex app server, and Claude Code returned identical measurements in both render modes and a pixel-exact native crop. The live Codex Desktop display check remains open. |
 | 4. Bench validity | Signed tolerance and proxy preregistration, measured envelope, independent bench sign-off | [Draft protocol](validation-protocol.md). Bench owner, physical rig and applicable tolerance values are pending. |
 | 5. Agent value | Locked blinded cases, matched benchmark runs, independent scoring and Set 4 | Pending. Neither arm has run. |
 
@@ -66,12 +66,14 @@ Tested simulator revision `24841da` on macOS 27.0.1 (26A434), with Python 3.13.1
 
 | Intended host | Verified | Remaining check |
 | --- | --- | --- |
-| Codex Desktop 26.1215.61830, bundled app server 0.179.0 | An isolated process launched from the Desktop bundle discovered one tool and returned schema-valid v1.0 structured content, the active-frame PNG, and the native crop. Data-only measurements matched and the data result contained no image blocks. An intervening call with a different target distance changed the result. The repeated image result matched exactly. Invalid pixel pitch returned an error at `/camera/pixel_pitch_mm`. | Display in the running Desktop chat remains unobserved. The default live app-server proxy socket was absent, so the check used a separate app-server process and inspected its client-facing result. |
-| Claude Code 2.1.355 | A session-scoped `--strict-mcp-config` registration connected and the initialization event listed `mcp__camera_simulator__simulate_assembly`. | The host returned `Not logged in · Please run /login` before invoking the tool. Structured content, preview, and crop presentation remain unverified. |
+| Codex Desktop 26.1215.61830 and 26.1218.42203, bundled app servers 0.179.0 and 0.180.0-alpha.5 | A separate process launched from the Desktop bundle discovered one tool and returned schema-valid v1.0 structured content, the active-frame PNG, and the native crop. Data-only measurements matched and contained no image blocks. The repeated image result matched after an intervening call with a different target distance. Invalid pixel pitch returned an error at `/camera/pixel_pitch_mm`. After live registration, `codex mcp get camera_simulator` reported it enabled and the updated bundle passed the same app-server test. | Display in the running Desktop chat remains unobserved. The default live app-server proxy socket was absent, so the check inspected the bundled app server's client-facing result. |
+| Claude Code 2.1.355, terminal host | **Pass.** The signed-in session discovered `mcp__camera_simulator__simulate_assembly` and made both fixture calls with the exact arguments. Its native tool transcript contained schema-valid v1.0 JSON and no images on the data-only call. The image call contained two native PNG blocks and JSON. Both JSON values matched the respective Codex app-server values exactly, and both PNGs matched the reference bytes and native crop pixels. | Complete for the tested terminal session. |
 
 The Codex app-server check used `initialize`, an ephemeral `thread/start`, `mcpServerStatus/list`, and `mcpServer/tool/call`. It used the request in [telecentric_affine.json](../tests/fixtures/telecentric_affine.json), once with `render.mode=data_only` and once with the [README image options](../README.md#render-the-active-frame-and-a-native-crop). The 5 × 6 px frame had full-sensor origin (2, 1). The 3 × 2 px crop had full-sensor origin (3, 3) and equaled preview rectangle `(1, 2, 4, 4)` pixel for pixel. The returned PNGs had SHA-256 digests `0f03d3502b71df423a324f08bebf288ffc4b7b314ffae6930b0e03431b937373` for the frame and `fa7b86b824fafd60b0bbbae3334a5d20676fc294a4eb98205d60239dc5fbedec` for the crop.
 
-To close the gate, run both fixture calls in the live Codex Desktop chat and in a signed-in Claude Code session. Capture the host-visible structured result and both images, and compare the original PNG pixels with the fixture above. The bundled app-server result establishes what reaches its client interface. Claude Code discovery establishes registration and tool availability.
+Claude Code was exercised after sign-in using `claude --print --strict-mcp-config --mcp-config <session-config> --no-session-persistence --output-format stream-json --verbose`, with only the simulator MCP tool allowed. The transcript exposed the data-only result as JSON text. For the image call it exposed two inline image blocks and a JSON text block. Checks used the host's raw tool results, including the decoded image blocks.
+
+To close the gate, run both fixture calls in a live Codex Desktop chat and capture the expanded tool results. Confirm the structured output and both images are visible in the chat. The app-server check establishes delivery and exact pixel values at the client interface.
 
 ## Set 4 · Bench evidence and agent value
 
