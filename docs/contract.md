@@ -1,6 +1,6 @@
-# Camera simulator MCP contract v1.0
+# camera-simulator-mcp contract v1.0
 
-**Status** · Frozen at Phase 0 after Gate A approval. The independent review covered the spacing references, stale calibration, partial image-circle geometry, pivot validation, bounded evidence, and rendering metadata. The development stub exercises the interfaces. Production parity, host behavior, and bench performance require separate verification.
+This is the technical reference for request semantics, coordinate frames, model capabilities, decision rules, and rendering limits. The v1.0 interface was frozen at Gate A. Software verification and intended-host results are recorded in [Release evidence](release-evidence.md). Rig-specific bench qualification remains pending.
 
 The [release specification](https://chatgpt.com/space/page_1e5cc0738334819184b00cd1a8bbbb32) and [implementation plan](https://chatgpt.com/space/page_a3eff07978648191a98f81309129122a) define the release. [Request](../schemas/v1/request.schema.json) and [response](../schemas/v1/response.schema.json) use JSON Schema Draft 2020-12. The local stdio MCP server exposes one stateless tool, `simulate_assembly`. One call evaluates one declared assembly at one setting. Compare candidates through independent calls. Tool results use structured content and optionally PNG image content.
 
@@ -99,7 +99,9 @@ Limit named features and constraints to 64 each, and the focus grid to 128 by 12
 
 Use the shared telecentric fixtures and parity suite before dependent integration. Extend acceptance in the owning workstream for optical and registration invariants (release acceptance 1), distortion and motion (2), output validity and repeatability (3), bench evidence (4), and matched benchmark and host verification (5). Development cases are public analytical fixtures. Keep blind bench labels and scoring separate.
 
-## Phase 1 handoff
+## Historical Phase 1 handoff
+
+The assignments and checkpoints below record the original implementation handoff. For current test commands, see [Verify a change](integration.md#verify-a-change).
 
 - **Geometry, Agent A** owns production geometry and optical tests outside `geometry_contract.py`. Implement the typed prepared interfaces and the shared analytical parity factory. Keep mount results and travel constraints independent. Start with the single effective lens and measured assembled-property modes. Centered prescription remains disabled until a documented, obtainable stack and qualified evidence meet its release gate.
 - **Metrics, Agent B** owns the metric and decision implementation and its tests. Use the development stub for early work. Budget all domain evaluations cumulatively, keep sampled outcomes separate from proofs, and gate quantitative defocus decisions until the bench establishes an applicable verified envelope.

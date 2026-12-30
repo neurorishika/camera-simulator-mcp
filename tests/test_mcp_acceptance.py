@@ -275,7 +275,7 @@ def read_path(value, path):
 
 class McpAcceptanceTest(unittest.TestCase):
     def test_feature_matrix_over_stdio(self):
-        command = os.getenv("OPTIX_MCP_EXECUTABLE")
+        command = os.getenv("CAMERA_SIMULATOR_MCP_EXECUTABLE")
         launch = StdioServerParameters(
             command=command or sys.executable,
             args=[] if command else ["-m", "camera_simulator_mcp.server"],

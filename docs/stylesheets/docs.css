@@ -1,0 +1,33 @@
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #18262c;
+  --md-primary-bg-color: #fff;
+  --md-accent-fg-color: #0c766d;
+  --md-typeset-a-color: #08665e;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #172126;
+  --md-primary-bg-color: #fff;
+  --md-accent-fg-color: #7de3cd;
+  --md-typeset-a-color: #7de3cd;
+}
+
+.md-typeset #start-here + ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.65rem;
+  margin-left: 0;
+  padding-left: 0;
+}
+
+.md-typeset #start-here + ul > li {
+  list-style: none;
+  margin: 0;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.45rem;
+}
+
+.md-typeset #start-here + ul > li:focus-within {
+  border-color: var(--md-accent-fg-color);
+}
