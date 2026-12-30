@@ -1,6 +1,6 @@
-# Camera simulator release evidence
+# camera-simulator-mcp release evidence
 
-The reviewed implementation is integrated on `main`. The software verification and intended-host gates passed. Release is on hold pending physical bench evidence and the bench-labeled blinded benchmark.
+The software verification and intended-host gates passed for the revisions and host versions recorded here. Release is on hold pending physical bench evidence and the bench-labeled blinded benchmark. [Acceptance matrix](#acceptance-matrix) · [Open bench and benchmark gates](#set-4-bench-evidence-and-agent-value)
 
 ## Gate A · Contract freeze
 
@@ -22,7 +22,7 @@ Reproduce the approved baseline using `python -m unittest discover -v` with `jso
 | --- | --- | --- |
 | 1. Geometry and registration | Set 1 independent review plus production parity | Independent Set 1 passed geometry `1030d8e`. All 30 tests passed with warnings as errors. Geometry is merged. |
 | 2. Distortion, visibility and motion | Sets 2 and 3, including interior and temporal clipping, extrema, and preview alignment | Set 2 passed at metrics `d81a7e4`. Production fixture commit `5461bf5` retained the clipping and parity regressions. Set 3 passed at renderer `cae357f` with integration `734fbff`. |
-| 3. Validity and repeatability | Sets 2 and 3 plus intended-host verification | Passed. The integrated suite passed 83 tests with warnings treated as errors. Local SDK stdio passed on both protocol revisions. Live Codex Desktop and Claude Code delivered identical structured results and a pixel-exact native crop. |
+| 3. Validity and repeatability | Sets 2 and 3 plus intended-host verification | Passed. The integrated suite passed 83 tests with warnings treated as errors at the initial gate. Systematic MCP verification below expanded the suite to 85 tests. Live Codex Desktop and Claude Code delivered identical structured results and a pixel-exact native crop. |
 | 4. Bench validity | Signed tolerance and proxy preregistration, measured envelope, independent bench sign-off | [Draft protocol](validation-protocol.md). Bench owner, physical rig and applicable tolerance values are pending. |
 | 5. Agent value | Locked blinded cases, matched benchmark runs, independent scoring and Set 4 | Pending. Neither arm has run. |
 
@@ -40,10 +40,10 @@ The same 41 scenarios passed through the native MCP tool in a live Codex Desktop
 | Images and data-only | Built-in chart, uploaded PNG/JPEG, deterministic image bytes, native crop, focus overlay, image-free data-only responses, invalid-image rejection, and work and crop limits. |
 | Failure and release boundaries | Stale calibration, invalid version or dimensions, unsupported modes, field-specific structured errors, unvalidated defocus decisions, and disabled centered prescription. Existing tests also cover duplicate JSON keys, nonfinite values, cumulative proof budgets, and concurrent distinct requests. |
 
-Reproduce from the checkout with its installed executable. Omit `OPTIX_MCP_EXECUTABLE` to test the source entry point.
+Reproduce from the checkout with its installed executable. Omit `CAMERA_SIMULATOR_MCP_EXECUTABLE` to test the source entry point.
 
 ```sh
-OPTIX_MCP_EXECUTABLE="$PWD/.venv/bin/camera-simulator-mcp" \
+CAMERA_SIMULATOR_MCP_EXECUTABLE="$PWD/.venv/bin/camera-simulator-mcp" \
   .venv/bin/python -W error -m unittest discover -q
 ```
 

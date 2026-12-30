@@ -1,0 +1,66 @@
+site_name: camera-simulator-mcp
+site_description: Operator guide and technical reference for camera-simulator-mcp
+site_url: https://neurorishika.github.io/camera-simulator-mcp/
+strict: true
+
+theme:
+  name: material
+  font: false
+  icon:
+    logo: material/camera-iris
+  features:
+    - content.code.copy
+    - navigation.footer
+    - navigation.sections
+    - navigation.tabs
+    - navigation.top
+    - search.highlight
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+nav:
+  - Home: README.md
+  - Get started:
+      - Quickstart: docs/quickstart.md
+      - Evaluate an assembly: docs/evaluate-assembly.md
+  - Reference:
+      - Integration and maintenance: docs/integration.md
+      - Technical contract: docs/contract.md
+  - Lab and release:
+      - Lab checklist: docs/lab-checklist.md
+      - Validation protocol: docs/validation-protocol.md
+      - Release evidence: docs/release-evidence.md
+
+plugins:
+  - search
+hooks:
+  - docs/_site_files.py
+exclude_docs: |
+  /_site_files.py
+extra_css:
+  - docs/stylesheets/docs.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - toc:
+      permalink: true
+
+validation:
+  nav:
+    omitted_files: warn
+  links:
+    not_found: warn
+    anchors: warn
