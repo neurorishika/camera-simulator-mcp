@@ -1,6 +1,6 @@
 # Camera simulator release evidence
 
-The reviewed implementation is integrated on `main`. Codex Desktop and Claude Code host verification passed. Release is on hold pending physical bench evidence and the blinded benchmark.
+The reviewed implementation is integrated on `main`. The software verification and intended-host gates passed. Release is on hold pending physical bench evidence and the bench-labeled blinded benchmark.
 
 ## Gate A · Contract freeze
 
@@ -25,6 +25,29 @@ Reproduce the approved baseline using `python -m unittest discover -v` with `jso
 | 3. Validity and repeatability | Sets 2 and 3 plus intended-host verification | Passed. The integrated suite passed 83 tests with warnings treated as errors. Local SDK stdio passed on both protocol revisions. Live Codex Desktop and Claude Code delivered identical structured results and a pixel-exact native crop. |
 | 4. Bench validity | Signed tolerance and proxy preregistration, measured envelope, independent bench sign-off | [Draft protocol](validation-protocol.md). Bench owner, physical rig and applicable tolerance values are pending. |
 | 5. Agent value | Locked blinded cases, matched benchmark runs, independent scoring and Set 4 | Pending. Neither arm has run. |
+
+## Systematic MCP feature verification · Pass
+
+The [feature matrix](../tests/test_mcp_acceptance.py) exercised 41 analytical scenarios through the installed `camera-simulator-mcp` launcher on each MCP protocol revision (2025-11-25 initialize and 2026-07-28 discover). Both runs discovered exactly one tool and verified the advertised request and response schemas. Each call checked independently expected fields, the v1.0 response schema, the success or error flag, and exact agreement with the direct API for structured content and PNG bytes. The rendered crop was compared with its parent image pixel for pixel.
+
+The same 41 scenarios passed through the native MCP tool in a live Codex Desktop chat, with 34 successful result envelopes, seven expected error envelopes, and all nine returned PNGs matching the reference bytes. Claude Code previously passed the installed contract and image fixture and the plain-language two-lens comparison. The full automated suite passed **85 tests** with warnings treated as errors.
+
+| Feature family | Verified behavior |
+| --- | --- |
+| Optical models and pose | Conventional measured effective stack, compatible calibrated and physical blur, reference-plane framing and rejection away from its stated plane, telecentric range boundaries, combined target tilt and lens tilt/shift, front-of-lens distance proxy, and best-focus geometry. |
+| Mount, spacing, coverage, constraints | All C/CS pairings and registration signs, unchanged and removed measured-reference rings, conflicting explicit change rejection, separate known and unknown image-circle results, and exceeded or unknown required constraints. |
+| Visibility, timing, and uncertainty | Inclusive exposure and sampling thresholds, zero time and zero velocity, global-shutter smear, whole-target grid scoring, Brown–Conrady clipping inside the segment and during the exposure, and proved or unresolved uncertainty cases. Existing regression tests also check that cropping soft regions cannot improve the whole-target focus score through the denominator. |
+| Images and data-only | Built-in chart, uploaded PNG/JPEG, deterministic image bytes, native crop, focus overlay, image-free data-only responses, invalid-image rejection, and work and crop limits. |
+| Failure and release boundaries | Stale calibration, invalid version or dimensions, unsupported modes, field-specific structured errors, unvalidated defocus decisions, and disabled centered prescription. Existing tests also cover duplicate JSON keys, nonfinite values, cumulative proof budgets, and concurrent distinct requests. |
+
+Reproduce from the checkout with its installed executable. Omit `OPTIX_MCP_EXECUTABLE` to test the source entry point.
+
+```sh
+OPTIX_MCP_EXECUTABLE="$PWD/.venv/bin/camera-simulator-mcp" \
+  .venv/bin/python -W error -m unittest discover -q
+```
+
+This closes verification of the shipped software behavior and its intended hosts. Bench validity, the defocus operating envelope, and Set 4 require independent physical evidence. The matched benchmark additionally requires the locked bench labels.
 
 The centered prescription mode remains disabled while no practically obtainable and documented stack has qualified. Quantitative geometric defocus decisions remain disabled until bench evidence establishes the applicable envelope. The mandatory measured assembled-stack path is part of the geometry workstream.
 
