@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     name: Strict docs build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     steps:
       - name: Check out repository
@@ -47,7 +47,7 @@ jobs:
     name: Deploy docs to GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     permissions:
       pages: write
